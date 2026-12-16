@@ -34,3 +34,39 @@ export function useSheet(open: boolean, close: () => void, id: string) {
     };
   }, [open, id]);
 }
+
+/** Keep Tab inside an open sheet, close it with Escape, and hand focus back to whatever opened it. `box` is the
+    sheet's panel; the first control in it takes focus when it opens. */
+export function useTrap(open: boolean, box: { current: HTMLElement | null }, close: () => void) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const stops = () => [...(box.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), select")) ?? []].filter((el) => el.offsetParent !== null || el === document.activeElement);
+    stops()[0]?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); closeRef.current(); return; }
+      if (e.key !== "Tab" || !box.current) return;
+      const list = stops();
+      if (!list.length) return;
+      const first = list[0], last = list[list.length - 1], at = document.activeElement;
+      if (e.shiftKey && (at === first || !box.current.contains(at))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || !box.current.contains(at))) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true }); };
+  }, [open, box]);
+}
+
+/** Hold the page still while a sheet that keeps its own history is open (the filter sheet). */
+export function useLock(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const gap = window.innerWidth - root.clientWidth;
+    root.classList.add("locked");
+    if (gap > 0) document.body.style.paddingRight = `${gap}px`;
+    return () => { root.classList.remove("locked"); document.body.style.paddingRight = ""; };
+  }, [open]);
+}

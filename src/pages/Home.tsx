@@ -4,7 +4,7 @@ import { SchoolTable } from "../components/SchoolFinder";
 import { storefront, type Product } from "../lib/shopify";
 import { Seo } from "../components/Seo";
 import { SITE, money } from "../data/site";
-import { TYPE_ORDER, typeId } from "./Collection";
+import { TYPE_ORDER, typeId } from "../lib/catalog";
 import { boot } from "../lib/preload";
 
 export function Home() {
@@ -29,7 +29,7 @@ export function Home() {
             <ul className="sheet mt-3">
               {types.map(({ t, n }) => (
                 <li key={t}>
-                  <Link to={`/collections/plain#${typeId(t)}`} className="line-link flex min-h-11 items-center justify-between gap-4 pr-2">
+                  <Link to={`/collections/plain?type=${typeId(t)}`} className="line-link flex min-h-11 items-center justify-between gap-4 pr-2">
                     <span className="font-medium">{t}</span><span className="num text-mute">{n}</span>
                   </Link>
                 </li>

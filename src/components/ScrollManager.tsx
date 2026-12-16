@@ -22,7 +22,7 @@ function toAnchor(hash: string) {
 }
 
 export function ScrollManager() {
-  const { key, pathname, hash } = useLocation();
+  const { key, pathname, hash, state } = useLocation();
   const type = useNavigationType();
   const id = `${key}:${pathname}`;
 
@@ -50,6 +50,8 @@ export function ScrollManager() {
       if (!hash) { window.scrollTo(0, 0); return; }
       return toAnchor(hash);
     }
+    // A filter, a sort or the filter sheet changes the address but not the page: stay where the reader is.
+    if ((state as { keepScroll?: boolean } | null)?.keepScroll) return;
     if (!hash) { window.scrollTo(0, 0); return; }
     return toAnchor(hash);
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps

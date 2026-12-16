@@ -6,7 +6,8 @@ import { asset, priceLabel, storefront, type Product, type School } from "../lib
 import { Seo, breadcrumbs, fit } from "../components/Seo";
 import { VLink, productVT } from "../components/VLink";
 import { SITE, money } from "../data/site";
-import { typeId } from "./Collection";
+import { typeId } from "../lib/catalog";
+import { NotFound } from "./NotFound";
 import { boot, bootProducts } from "../lib/preload";
 import { largeImg, smallImg } from "../lib/img";
 import { firstPhoto, photos } from "../lib/photo-rules";
@@ -58,7 +59,8 @@ export function ProductPage() {
     };
   }, [guide]);
 
-  if (!p) return <div className="wrap py-16 text-mute">Loading…</div>;
+  // A product that is not in the shop (an old link) gets the not-found page once the products are in hand.
+  if (!p) return boot.products.length ? <NotFound /> : <div className="wrap py-16 text-mute">Loading…</div>;
   const d = SITE.delivery;
   const flat = p.priceMax <= p.priceMin;
   const pics = photos(p); // the photos rule 4 allows, whole garment first (lib/photo-rules.ts)
@@ -77,7 +79,7 @@ export function ProductPage() {
       <p className="t-small">
         {school
           ? <VLink to={`/schools/${school.slug}`} className="link tap">{school.short}</VLink>
-          : <Link to={`/collections/plain#${typeId(p.productType)}`} className="link tap">Plain basics, {p.productType.toLowerCase()}</Link>}
+          : <Link to={`/collections/plain?type=${typeId(p.productType)}`} className="link tap">Plain basics, {p.productType.toLowerCase()}</Link>}
         <span className="hidden text-mute sm:inline"> / {school ? garmentName(p, school) : p.title}</span>
       </p>
 
@@ -138,7 +140,7 @@ export function ProductPage() {
         <section className="mt-12 max-w-[760px]" aria-labelledby="also-h">
           <div className="group-head">
             <h2 id="also-h">{school ? `Also on the ${school.short} list` : `More ${p.productType.toLowerCase()}`}</h2>
-            {school ? <VLink to={`/schools/${school.slug}`} className="link tap -my-2.5">Whole list</VLink> : <Link to={`/collections/plain#${typeId(p.productType)}`} className="link tap -my-2.5">All of them</Link>}
+            {school ? <VLink to={`/schools/${school.slug}`} className="link tap -my-2.5">Whole list</VLink> : <Link to={`/collections/plain?type=${typeId(p.productType)}`} className="link tap -my-2.5">All of them</Link>}
           </div>
           <div className="[&>.sheet]:border-t-0"><ProductRows products={related} school={school ?? undefined} /></div>
         </section>

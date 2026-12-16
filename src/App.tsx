@@ -1,12 +1,12 @@
-import { BrowserRouter, Route, Routes, Link, useLocation } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { NotFound } from "./pages/NotFound";
 import { ScrollManager } from "./components/ScrollManager";
-import { Seo } from "./components/Seo";
 import { Header, TabBar } from "./components/Header";
-import { SchoolTable } from "./components/SchoolFinder";
 import { SchoolProvider } from "./lib/school";
 import { Footer } from "./components/Footer";
 import { CartDrawer } from "./components/CartDrawer";
 import { CartProvider } from "./lib/cart";
+import { MenuProvider, MenuSheet } from "./components/Menu";
 import { Home } from "./pages/Home";
 import { Schools } from "./pages/Schools";
 import { SchoolPage } from "./pages/SchoolPage";
@@ -15,17 +15,6 @@ import { ProductPage } from "./pages/ProductPage";
 import { SizeGuide } from "./pages/SizeGuide";
 import { About } from "./pages/About";
 import { Delivery } from "./pages/Delivery";
-
-function NotFound() {
-  return (
-    <section className="wrap py-8 lg:py-10">
-      <Seo title="Page not found" description="That page isn't here. Find your school's uniform instead." path="/schools" noindex />
-      <h1>That page isn't here</h1>
-      <p className="mt-2 text-mute">Pick your school below, or go to the <Link to="/collections/plain" className="link">plain basics</Link>.</p>
-      <div className="mt-6 max-w-[760px]"><SchoolTable /></div>
-    </section>
-  );
-}
 
 /** Each address gets its own copy of its page, so a page always starts from its own data: Back lands on a
     finished page at the height it had, and its scroll position can be put back at once. */
@@ -51,6 +40,7 @@ export default function App() {
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <CartProvider>
       <SchoolProvider>
+      <MenuProvider>
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-ctl focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
         <ScrollManager />
         <Header />
@@ -60,6 +50,8 @@ export default function App() {
         <Footer />
         <TabBar />
         <CartDrawer />
+        <MenuSheet />
+      </MenuProvider>
       </SchoolProvider>
       </CartProvider>
     </BrowserRouter>

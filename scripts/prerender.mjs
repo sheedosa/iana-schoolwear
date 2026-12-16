@@ -12,7 +12,7 @@ const cat = JSON.parse(readFileSync(new URL("../src/data/catalogue.json", import
 
 const routes = ["/", "/schools", "/size-guide", "/about", "/delivery",
   ...cat.schools.map((s) => `/schools/${s.slug}`),
-  ...["plain", "boys", "girls", "pe-kit", "bags", "blazers", "all"].map((c) => `/collections/${c}`),
+  ...["all", "plain", "boys", "girls", "accessories", "pe-kit", "bags", "blazers"].map((c) => `/collections/${c}`),
   ...cat.products.map((p) => `/products/${p.handle}`)];
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2", ".svg": "image/svg+xml" };
@@ -58,13 +58,14 @@ writeFileSync(join(dist, "llms.txt"), `# I&A Schoolwear
 ${schools}
 
 ## Collections
+- [All uniform](${SITE}/collections/all/): every item, with filters for school, item type, boys or girls, size and price
 - [Plain basics](${SITE}/collections/plain/)
 - [Boys](${SITE}/collections/boys/)
 - [Girls](${SITE}/collections/girls/)
 - [PE kit](${SITE}/collections/pe-kit/)
+- [Accessories](${SITE}/collections/accessories/)
 - [Bags](${SITE}/collections/bags/)
 - [Blazers](${SITE}/collections/blazers/)
-- [All uniform](${SITE}/collections/all/)
 
 ## Help
 - [Size guide](${SITE}/size-guide/): measure by height, chest, waist and inside leg; size up if between sizes

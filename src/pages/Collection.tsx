@@ -2,71 +2,77 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { SITE } from "../data/site";
 import { ProductRows } from "../components/ProductRow";
-import { COLLECTIONS, storefront, type Product } from "../lib/shopify";
+import { FilterTools, NoMatch } from "../components/Filters";
+import { storefront, type Product } from "../lib/shopify";
 import { Seo, breadcrumbs, fit } from "../components/Seo";
 import { boot } from "../lib/preload";
+import { listing, TYPE_ORDER, typeId } from "../lib/catalog";
+import { useFilters, type Key } from "../lib/filters";
+import { useSchools } from "../lib/school";
 
-/** Garment types in the order a parent works down a list. */
-export const TYPE_ORDER = ["Trousers & shorts", "Shirts", "Polo shirts", "Sweatshirts", "Knitwear", "Skirts & dresses", "Blazers", "PE kit", "Bags", "Accessories"];
-export const typeId = (t: string) => t.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+export { TYPE_ORDER, typeId };
 
-// "Plain basics" is every item without a school crest. It is a page of this site, not a store collection.
-const PLAIN = { title: "Plain basics", blurb: "Uniform with no crest, for any school." };
+const BOTH_HIDE: Key[] = [];
+const NO_GENDER: Key[] = ["for"];
 
 export function Collection() {
-  const { handle = "all" } = useParams();
-  const isPlain = handle === "plain";
-  const c = isPlain ? PLAIN : COLLECTIONS[handle] ?? COLLECTIONS.all;
+  const { handle: raw = "all" } = useParams();
+  const c = listing(raw);
+  const { schools } = useSchools();
   // Start from the products fetched before React began, so the list is on the page in the first render.
-  const [products, setProducts] = useState<Product[]>(() => boot.products.filter((p) => (isPlain ? !p.logoItem : COLLECTIONS[handle] ? COLLECTIONS[handle].match(p) : true)));
+  const [products, setProducts] = useState<Product[]>(() => boot.products.filter(c.match));
   const [loaded, setLoaded] = useState(() => boot.products.length > 0);
 
   useEffect(() => {
-    storefront.products(isPlain ? {} : { collection: handle }).then((ps) => { setProducts(isPlain ? ps.filter((p) => !p.logoItem) : ps); setLoaded(true); }).catch(() => setLoaded(true));
-  }, [handle, isPlain]);
+    storefront.products().then((ps) => { setProducts(ps.filter(c.match)); setLoaded(true); }).catch(() => setLoaded(true));
+  }, [raw]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Grouped by garment type; inside a group, plain items first, then crested ones.
+  // The Boys and Girls pages already are one side of "Boys or girls".
+  const f = useFilters(products, { schools, hide: c.handle === "boys" || c.handle === "girls" ? NO_GENDER : BOTH_HIDE });
+
+  // Grouped by garment type (the default order); inside a group, plain items first, then crested ones.
   const groups = useMemo(() => {
-    const types = [...TYPE_ORDER, ...Array.from(new Set(products.map((p) => p.productType))).filter((t) => !TYPE_ORDER.includes(t)).sort()];
-    return types.map((t) => ({ t, items: products.filter((p) => p.productType === t).sort((a, b) => Number(a.logoItem) - Number(b.logoItem)) })).filter((g) => g.items.length);
-  }, [products]);
+    const list = f.results;
+    const types = [...TYPE_ORDER, ...Array.from(new Set(list.map((p) => p.productType))).filter((t) => !TYPE_ORDER.includes(t)).sort()];
+    return types.map((t) => ({ t, items: list.filter((p) => p.productType === t).sort((a, b) => Number(a.logoItem) - Number(b.logoItem)) })).filter((g) => g.items.length);
+  }, [f.results]);
 
-  // A link such as /collections/plain#shirts lands on that group: ScrollManager does it, for every page.
-
+  const path = `/collections/${c.handle}`;
   return (
     <section className="wrap py-8 lg:py-10">
-      <Seo title={isPlain ? "Plain school uniform basics" : `${c.title} school uniform`} description={fit(c.blurb, "Plain and embroidered school uniform from I&A, 84 Mitcham Road, Tooting.", `Free delivery from £${SITE.delivery.freeOver}.`, "Pay in 3 with Klarna.")} path={`/collections/${handle}`} jsonLd={breadcrumbs([{ name: "Home", path: "/" }, { name: c.title, path: `/collections/${handle}` }])} />
+      <Seo title={c.handle === "plain" ? "Plain school uniform basics" : `${c.title} school uniform`} description={fit(c.blurb, "Plain and embroidered school uniform from I&A, 84 Mitcham Road, Tooting.", `Free delivery from £${SITE.delivery.freeOver}.`, "Pay in 3 with Klarna.")} path={path} jsonLd={breadcrumbs([{ name: "Home", path: "/" }, { name: c.title, path }])} />
       <h1>{c.title}</h1>
       <p className="mt-2 text-mute">
-        {loaded ? `${products.length} ${products.length === 1 ? "item" : "items"}. ` : "Loading… "}
-        {isPlain ? <>Looking for the crest? <Link to="/schools" className="link">Choose your school</Link>.</> : <>Press Add on a line to set sizes and quantities.</>}
+        {/* The store collections' blurbs are written for search results only; the page says what to do. */}
+        {c.handle === "plain" ? <>{c.blurb} Looking for the crest? <Link to="/schools" className="link">Choose your school</Link>.</> : <>Press Add on a line to set sizes and quantities.</>}
       </p>
 
-      {groups.length > 1 && (
-        <nav aria-label="Jump to a garment type" className="mt-4 flex flex-wrap gap-x-5 border-y border-line py-1">
-          {groups.map((g) => <a key={g.t} href={`#${typeId(g.t)}`} onClick={(e) => { e.preventDefault(); document.getElementById(typeId(g.t))?.scrollIntoView({ block: "start" }); }} className="tap gap-1.5"><span className="link">{g.t}</span> <span className="num text-mute">{g.items.length}</span></a>)}
-        </nav>
+      {loaded && products.length > 0 && <FilterTools f={f} />}
+
+      {f.sort ? (
+        <div className="mt-4"><ProductRows products={f.results} showSchool /></div>
+      ) : (
+        <div className={`mt-4 space-y-10 ${f.results.length >= 50 ? "long-list" : ""}`}>
+          {groups.map((g) => (
+            <section key={g.t} id={typeId(g.t)} aria-labelledby={`${typeId(g.t)}-h`}>
+              <div className="group-head">
+                <h2 id={`${typeId(g.t)}-h`}>{g.t}</h2>
+                <span className="num text-mute">{g.items.length} {g.items.length === 1 ? "item" : "items"}</span>
+              </div>
+              <div className="[&>.sheet]:border-t-0"><ProductRows products={g.items} showSchool /></div>
+            </section>
+          ))}
+        </div>
       )}
 
-      <div className={`mt-6 space-y-10 ${products.length >= 50 ? "long-list" : ""}`}>
-        {groups.map((g) => (
-          <section key={g.t} id={typeId(g.t)} aria-labelledby={`${typeId(g.t)}-h`} >
-            <div className="group-head">
-              <h2 id={`${typeId(g.t)}-h`}>{g.t}</h2>
-              <span className="num text-mute">{g.items.length} {g.items.length === 1 ? "item" : "items"}</span>
-            </div>
-            <div className="[&>.sheet]:border-t-0"><ProductRows products={g.items} showSchool /></div>
-          </section>
-        ))}
-      </div>
-
+      {loaded && products.length > 0 && f.results.length === 0 && <NoMatch f={f} />}
       {loaded && products.length === 0 && (
         <div className="measure mt-6">
           <p className="font-semibold">Nothing in this list is online yet.</p>
           <p className="mt-1 text-mute">It may be on the shelf in Tooting. Call <a href={`tel:${SITE.phoneIntl}`} className="link">{SITE.phone}</a>, or <Link to="/schools" className="link">choose your school</Link>.</p>
         </div>
       )}
-      {!isPlain && loaded && products.some((p) => p.logoItem) && (
+      {c.handle !== "plain" && loaded && f.results.some((p) => p.logoItem) && (
         <p className="mt-8 text-mute">Crested items are listed with their school's name. For one school's whole list, <Link to="/schools" className="link">choose your school</Link>.</p>
       )}
     </section>

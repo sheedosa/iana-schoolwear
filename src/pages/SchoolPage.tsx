@@ -9,6 +9,11 @@ import { Seo, breadcrumbs, fit } from "../components/Seo";
 import { SITE, money } from "../data/site";
 import { boot, bootProducts } from "../lib/preload";
 import { firstPhoto } from "../lib/photo-rules";
+import { FilterTools, NoMatch } from "../components/Filters";
+import { NotFound } from "./NotFound";
+import { useFilters, type Key } from "../lib/filters";
+
+const NO_SCHOOL: Key[] = ["school"]; // a school's page is already one school
 
 export { sortSizes };
 
@@ -90,7 +95,11 @@ export function SchoolPage() {
     void addKit();
   };
 
-  if (!school) return <div className="wrap py-16 text-mute">Loading school…</div>;
+  // The crested list can be filtered like any listing (item type, size, boys or girls, price) and sorted by price.
+  const f = useFilters(products, { hide: NO_SCHOOL });
+
+  // A school that is not in the list (an old or mistyped link) gets the not-found page, not an endless "Loading".
+  if (!school) return boot.schools.length ? <NotFound /> : <div className="wrap py-16 text-mute">Loading school…</div>;
   const crumbs = breadcrumbs([{ name: "Home", path: "/" }, { name: "Schools", path: "/schools" }, { name: school.short, path: `/schools/${school.slug}` }]);
   const photo = products.map(firstPhoto).find(Boolean);
 
@@ -146,8 +155,10 @@ export function SchoolPage() {
             <p className="measure mt-1 text-mute">The school's uniform leaflet shows which items are compulsory. Not sure? Call {SITE.phone} and we'll tell you.</p>
             {products.length > 0 && (
               <div className="mt-6">
-                <div className="group-head"><h3>With the school crest</h3><span className="num text-mute">{plural(products.length, "item")}</span></div>
-                <div className="[&>.sheet]:border-t-0"><ProductRows products={products} school={school} /></div>
+                <h3>With the school crest</h3>
+                <FilterTools f={f} idPrefix="crest" />
+                <div className="mt-3"><ProductRows products={f.results} school={school} /></div>
+                {f.results.length === 0 && <NoMatch f={f} />}
               </div>
             )}
             <Basics plain={plain} />
