@@ -6,7 +6,9 @@ import { FilterTools, NoMatch } from "../components/Filters";
 import { storefront, type Product } from "../lib/shopify";
 import { Seo, breadcrumbs, fit } from "../components/Seo";
 import { boot } from "../lib/preload";
-import { listing, TYPE_ORDER, typeId } from "../lib/catalog";
+import { listing, SITE_LISTS, TYPE_ORDER, typeId } from "../lib/catalog";
+import { COLLECTIONS } from "../lib/shopify";
+import { NotFound } from "./NotFound";
 import { useFilters, type Key } from "../lib/filters";
 import { useSchools } from "../lib/school";
 
@@ -37,9 +39,12 @@ export function Collection() {
     return types.map((t) => ({ t, items: list.filter((p) => p.productType === t).sort((a, b) => Number(a.logoItem) - Number(b.logoItem)) })).filter((g) => g.items.length);
   }, [f.results]);
 
+  // An address that is neither a store collection nor one of this site's own lists gets the not-found page.
+  if (!SITE_LISTS[raw] && !COLLECTIONS[raw]) return <NotFound />;
+
   const path = `/collections/${c.handle}`;
   return (
-    <section className="wrap py-8 lg:py-10">
+    <section className="wrap py-8 lg:py-10"><div className="max-w-[760px]">
       <Seo title={c.handle === "plain" ? "Plain school uniform basics" : `${c.title} school uniform`} description={fit(c.blurb, "Plain and embroidered school uniform from I&A, 84 Mitcham Road, Tooting.", `Free delivery from £${SITE.delivery.freeOver}.`, "Pay in 3 with Klarna.")} path={path} jsonLd={breadcrumbs([{ name: "Home", path: "/" }, { name: c.title, path }])} />
       <h1>{c.title}</h1>
       <p className="mt-2 text-mute">
@@ -75,6 +80,6 @@ export function Collection() {
       {c.handle !== "plain" && loaded && f.results.some((p) => p.logoItem) && (
         <p className="mt-8 text-mute">Crested items are listed with their school's name. For one school's whole list, <Link to="/schools" className="link">choose your school</Link>.</p>
       )}
-    </section>
+    </div></section>
   );
 }

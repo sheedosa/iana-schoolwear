@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ProductRows, garmentName, priceText } from "../components/ProductRow";
 import { OrderTable } from "../components/OrderTable";
 import { asset, priceLabel, storefront, type Product, type School } from "../lib/shopify";
-import { Seo, breadcrumbs, fit } from "../components/Seo";
+import { Seo, breadcrumbs, fit, pageUrl } from "../components/Seo";
 import { VLink, productVT } from "../components/VLink";
 import { SITE, money } from "../data/site";
 import { typeId } from "../lib/catalog";
@@ -69,7 +69,7 @@ export function ProductPage() {
     image: pics.map((i) => asset(i).startsWith("http") ? asset(i) : `${SITE.url}${i}`), brand: { "@type": "Brand", name: school ? school.name : "I&A Schoolwear" },
     sku: p.handle, category: p.productType,
     // Offers only for a real price: a few items in the data carry 0 until the store lists them.
-    ...(p.priceMin > 0 && { offers: { "@type": p.priceMax > p.priceMin ? "AggregateOffer" : "Offer", priceCurrency: "GBP", ...(p.priceMax > p.priceMin ? { lowPrice: p.priceMin, highPrice: p.priceMax } : { price: p.priceMin }), url: `${SITE.url}/products/${p.handle}`, seller: { "@id": `${SITE.url}/#store` } } }),
+    ...(p.priceMin > 0 && { offers: { "@type": p.priceMax > p.priceMin ? "AggregateOffer" : "Offer", priceCurrency: "GBP", ...(p.priceMax > p.priceMin ? { lowPrice: p.priceMin, highPrice: p.priceMax } : { price: p.priceMin }), url: pageUrl(`/products/${p.handle}`), seller: { "@id": `${SITE.url}/#store` } } }),
   };
   const hasPhoto = pics.length > 0;
 
@@ -92,18 +92,19 @@ export function ProductPage() {
             {p.priceMin > 0 && <span className="text-mute">{flat ? (p.sizes.length > 1 ? " in every size" : "") : ", by size"}</span>}
             {p.brand && <span className="text-mute">. Made by {p.brand}</span>}
           </p>
-          {!hasPhoto && <p className="mt-1 text-mute">No photo of this one yet. It is in the shop now{school && p.logoItem ? `, with the ${school.short} crest` : ""}.</p>}
+          {!hasPhoto && <p className="mt-1 text-mute">No photo of this one yet.</p>}
         </div>
 
         {hasPhoto && (
           <div className="md:sticky md:top-[calc(var(--head)+1.5rem)] md:col-start-1 md:[grid-row:1/span_2] md:self-start">
-            <div className="product-pic mx-auto aspect-square max-w-[320px] overflow-hidden rounded-[4px] bg-white" style={productVT(p.handle)}>
-              <img {...largeImg(pics[img] ?? pics[0])} alt={p.title} fetchPriority="high" className="h-full w-full object-contain" />
+            {/* The box takes the photo's own shape, from the top: a wide photo leaves no blank band above and below it. */}
+            <div className="product-pic" style={productVT(p.handle)}>
+              <img key={pics[img] ?? pics[0]} {...largeImg(pics[img] ?? pics[0])} alt={p.title} fetchPriority="high" />
             </div>
             {pics.length > 1 && (
               <div className="mt-3 flex flex-wrap justify-center gap-2 md:justify-start">
                 {pics.map((src, i) => (
-                  <button key={src} type="button" onClick={() => setImg(i)} aria-label={`Show photo ${i + 1} of ${pics.length}`} aria-pressed={i === img} className={`h-14 w-14 overflow-hidden rounded-[4px] border-2 bg-white ${i === img ? "border-blue" : "border-line hover:border-blue"}`}><img {...smallImg(src, 52)} alt="" loading="lazy" className="h-full w-full object-contain" /></button>
+                  <button key={src} type="button" onClick={() => setImg(i)} aria-label={`Show photo ${i + 1} of ${pics.length}`} aria-pressed={i === img} className={`h-11 w-11 overflow-hidden rounded-[4px] border-2 bg-white ${i === img ? "border-blue" : "border-line hover:border-blue"}`}><img {...smallImg(src, 40)} alt="" loading="lazy" className="h-full w-full object-contain" /></button>
                 ))}
               </div>
             )}
@@ -159,10 +160,13 @@ export function SizeTable() {
     ["13", "158", "82", "70", "96"],
   ];
   return (
-    <table className="num mt-4 w-full border-t-2 border-blue">
+    <>
+    <p className="t-small mt-4 text-mute">Typical measurements by age, in centimetres.</p>
+    <table className="num mt-1.5 w-full border-t-2 border-blue">
       <caption className="sr-only">Typical measurements by age, in centimetres</caption>
-      <thead><tr className="t-small border-b border-line text-left text-mute">{["Age", "Height", "Chest", "Waist", "Inside leg"].map((h) => <th key={h} scope="col" className="py-2.5 pr-2 font-medium">{h}{h !== "Age" && <span className="font-normal"> cm</span>}</th>)}</tr></thead>
-      <tbody>{rows.map((r) => <tr key={r[0]} className="border-b border-line">{r.map((c, i) => i === 0 ? <th key={i} scope="row" className="py-2.5 pr-2 text-left font-semibold">{c}</th> : <td key={i} className="py-2.5 pr-2">{c}</td>)}</tr>)}</tbody>
+      <thead><tr className="t-small border-b border-line text-left text-mute">{["Age", "Height", "Chest", "Waist", "Inside leg"].map((h) => <th key={h} scope="col" className="py-2.5 pr-2 font-medium">{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r) => <tr key={r[0]} className="border-b border-line">{r.map((c, i) => i === 0 ? <th key={i} scope="row" className="whitespace-nowrap py-2.5 pr-2 text-left font-semibold">{c}</th> : <td key={i} className="py-2.5 pr-2">{c}</td>)}</tr>)}</tbody>
     </table>
+    </>
   );
 }

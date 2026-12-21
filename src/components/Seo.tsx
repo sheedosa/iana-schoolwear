@@ -76,7 +76,9 @@ export function Seo({ title, description, path, image = CARD, imageAlt = CARD_AL
     else upsert('link[rel="canonical"]', { rel: "canonical", href: url });
     upsert('meta[property="og:title"]', { property: "og:title", content: full });
     upsert('meta[property="og:description"]', { property: "og:description", content: description });
-    upsert('meta[property="og:url"]', { property: "og:url", content: url });
+    // A page that is not to be indexed (not found) has no address of its own to share.
+    if (noindex) document.head.querySelector('meta[property="og:url"]')?.remove();
+    else upsert('meta[property="og:url"]', { property: "og:url", content: url });
     upsert('meta[property="og:type"]', { property: "og:type", content: type === "product" ? "product" : "website" });
     upsert('meta[property="og:image"]', { property: "og:image", content: img });
     upsert('meta[property="og:image:width"]', { property: "og:image:width", content: "1200" });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { VLink, productVT } from "./VLink";
-import { OrderTable } from "./OrderTable";
+import { OrderTable, pricedInStore } from "./OrderTable";
+import { SITE } from "../data/site";
 import { useCart } from "../lib/cart";
 import { priceLabel, sortSizes, StorefrontError, type Product, type School } from "../lib/shopify";
 import { smallImg } from "../lib/img";
@@ -75,6 +76,7 @@ export function ProductRow({ p, school, showSchool = false }: { p: Product; scho
   const meta = [sizeRange(p), p.brand ? `by ${p.brand}` : "", !firstPhoto(p) ? "no photo yet" : ""].filter(Boolean).join(", ");
   const direct = p.sizes.length <= 1; // nothing to choose: one tap adds one
   const panel = `sizes-${p.handle}`;
+  const inStore = pricedInStore(p); // priced at the counter: the line gives the number to call, and no Add
 
   const onAdd = async () => {
     if (!direct) { setOpen(!open); return; }
@@ -94,7 +96,7 @@ export function ProductRow({ p, school, showSchool = false }: { p: Product; scho
           <p className="num mt-0.5 font-medium sm:hidden">{priceText(p)}</p>
         </div>
         <span className="num hidden font-medium sm:block">{priceText(p)}</span>
-        {p.available ? (
+        {inStore ? <span aria-hidden /> : p.available ? (
           <button type="button" onClick={onAdd} disabled={busy} aria-expanded={direct ? undefined : open} aria-controls={direct ? undefined : panel} aria-label={`${open ? "Close sizes for" : "Add"} ${p.title}`} className="btn btn-line min-h-11 justify-self-end px-4">
             {busy ? "Adding…" : open ? "Close" : "Add"}
           </button>
@@ -102,6 +104,7 @@ export function ProductRow({ p, school, showSchool = false }: { p: Product; scho
           <span className="t-small justify-self-end text-right text-mute">Out of stock<br />online</span>
         )}
       </div>
+      {inStore && <p className="pb-3 sm:pl-[4.875rem]">The shop gives you the price for this one. Call <a href={`tel:${SITE.phoneIntl}`} className="link tap-pad whitespace-nowrap">{SITE.phone}</a> or come in.</p>}
       {err && <p role="alert" className="pb-3 font-medium">{err}</p>}
       {open && (
         <div id={panel} className="panel-in pb-4 sm:pl-[4.875rem]">

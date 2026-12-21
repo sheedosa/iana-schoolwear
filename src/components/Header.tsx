@@ -16,6 +16,9 @@ export function Header() {
   const { count, setOpen } = useCart();
   const menu = useMenu();
   const { chosen } = useSchools();
+  const { pathname } = useLocation();
+  // Home and /schools already say "pick your school" above the list: the empty line would say it twice.
+  const onList = pathname === "/" || pathname.replace(/\/$/, "") === "/schools";
   return (
     <>
       <header className="bar on-blue z-40 lg:sticky lg:top-0">
@@ -35,7 +38,7 @@ export function Header() {
         </div>
         <DesktopMenu />
       </header>
-      <div className={`schoolbar ${chosen ? "" : "hidden lg:block"}`} data-empty={!chosen}>
+      <div className={`schoolbar ${chosen ? "" : onList ? "hidden" : "hidden lg:block"}`} data-empty={!chosen} role="region" aria-label="Your school">
         <div className="wrap flex min-h-11 items-center gap-x-6">
           {chosen ? (
             <p className="flex min-w-0 flex-1 items-center gap-2.5">

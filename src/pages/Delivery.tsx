@@ -51,7 +51,7 @@ export function Delivery() {
         </section>
 
         <section className="mt-10" aria-labelledby="visit-h">
-          <h2 id="visit-h">Or come in</h2>
+          <h2 id="visit-h">Come in and we measure</h2>
           <p className="measure mt-2">Bring your child to the shop and we measure them for the right size. No appointment needed.</p>
           <address className="mt-2">{SITE.address.street}, {SITE.address.area}, {SITE.address.city} {SITE.address.postcode}<br />{SITE.hours}<br /><a href={`tel:${SITE.phoneIntl}`} className="link tap-pad">{SITE.phone}</a></address>
         </section>

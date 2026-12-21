@@ -5,17 +5,17 @@ import { SITE } from "../data/site";
 export function SizeGuide() {
   return (
     <section className="wrap grid gap-x-14 gap-y-10 py-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:py-10">
-      <Seo title="School uniform size guide" description="How to measure your child for school uniform: height, chest, waist and inside leg, with size tables for sweatshirts, trousers and blazers." path="/size-guide" jsonLd={breadcrumbs([{ name: "Home", path: "/" }, { name: "Size guide", path: "/size-guide" }])} />
+      <Seo title="School uniform size guide" description="How to measure your child for school uniform: height, chest, waist and inside leg, with typical measurements by age. Or come to the Tooting shop and we measure." path="/size-guide" jsonLd={breadcrumbs([{ name: "Home", path: "/" }, { name: "Size guide", path: "/size-guide" }])} />
       <div className="min-w-0">
         <h1>Size guide</h1>
-        <p className="measure mt-2 text-mute">Go by measurements and use age as a check. Children of the same age can be two sizes apart, and uniform is cut to be worn over a shirt. If in doubt, size up. These are typical UK schoolwear measurements; supplier charts for Banner and Trutex trousers and blazers are on each product page.</p>
+        <p className="measure mt-2 text-mute">Go by measurements and use age as a check. Children of the same age can be two sizes apart, and uniform is cut to be worn over a shirt. If in doubt, size up. The table is a guide by age, not a chart for one garment. For a number size (a chest, waist or collar size), bring your child to the shop and we measure them.</p>
         <SizeTable />
         <h2 className="mt-10">How to measure</h2>
         <dl className="facts mt-3 border-t-2 border-blue">
           <div><dt>Height</dt><dd>Standing against a wall, no shoes, heels together. This decides the age-size for sweatshirts, dresses and blazers.</dd></div>
           <div><dt>Chest</dt><dd>Around the fullest part, tape flat and snug, arms relaxed.</dd></div>
           <div><dt>Waist</dt><dd>Around the natural waist, where trousers sit. For sturdy-fit trousers add 4cm.</dd></div>
-          <div><dt>Inside leg</dt><dd>From the top of the inner thigh to the floor, without shoes. Trousers come in short, regular and long.</dd></div>
+          <div><dt>Inside leg</dt><dd>From the top of the inner thigh to the floor, without shoes.</dd></div>
         </dl>
         <h2 className="mt-10">Buying for September</h2>
         <p className="measure mt-2">Buy in July for the September height: most children grow over the summer. Blazers and coats should have a finger's width at the cuff. Ask in store about hemming trousers.</p>

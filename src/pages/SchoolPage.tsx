@@ -8,6 +8,7 @@ import { formatPrice, inStoreOnly, sortSizes, storefront, StorefrontError, type 
 import { Seo, breadcrumbs, fit } from "../components/Seo";
 import { SITE, money } from "../data/site";
 import { boot, bootProducts } from "../lib/preload";
+import { pricedBySize } from "../components/OrderTable";
 import { firstPhoto } from "../lib/photo-rules";
 import { FilterTools, NoMatch } from "../components/Filters";
 import { NotFound } from "./NotFound";
@@ -73,6 +74,8 @@ export function SchoolPage() {
   }, [bundle]);
   const showBundle = bundle.length >= 2 && (sizes.length > 0 || bundle.every((p) => !p.sizes.length));
   const kitTotal = bundle.reduce((a, p) => a + p.priceMin, 0);
+  // The data holds a lowest and a highest price for an item priced by size, not a price per size: say "from".
+  const kitFrom = bundle.some(pricedBySize) ? "from " : "";
 
   const addKit = async () => {
     setAdding(true); setErr(null);
@@ -137,14 +140,15 @@ export function SchoolPage() {
                       <Link to={`/products/${p.handle}`} className="row-link font-semibold leading-tight underline decoration-line decoration-2 underline-offset-4 hover:decoration-blue">{garmentName(p, school)}</Link>
                       <p className="t-small mt-0.5 text-mute">{!p.sizes.length ? "One size" : size ? `Size ${size}` : "Size to choose"}</p>
                     </div>
-                    <span className="num font-medium">{formatPrice(p.priceMin)}</span>
+                    <span className="num font-medium">{pricedBySize(p) ? "from " : ""}{formatPrice(p.priceMin)}</span>
                   </li>
                 ))}
               </ul>
-              <div className="order-foot" data-kit="true">
-                <p className="flex items-baseline justify-between gap-4 pb-2.5"><span className="font-semibold">Essentials total</span><span className="num text-xl font-semibold">{formatPrice(kitTotal)}</span></p>
+              <div className="order-foot" data-kit="true" data-plain="true">
+                <p className="flex items-baseline justify-between gap-4 pb-2.5"><span className="font-semibold">Essentials total</span><span className="num text-xl font-semibold">{kitFrom}{formatPrice(kitTotal)}</span></p>
+                {kitFrom && <p className="-mt-1 pb-2.5 text-mute">Some of these prices change with the size. The final price is confirmed at checkout.</p>}
                 {nudge && needSize && <p role="alert" className="mb-2 font-medium">Choose the size first, then add.</p>}
-                <button type="button" disabled={adding} aria-disabled={needSize} onClick={addOrAsk} className="btn btn-buy w-full">{adding ? "Adding…" : `Add ${allWord} to basket, ${formatPrice(kitTotal)}`}</button>
+                <button type="button" disabled={adding} onClick={addOrAsk} className="btn btn-buy w-full">{adding ? "Adding…" : `Add ${allWord} to basket, ${kitFrom}${formatPrice(kitTotal)}`}</button>
                 {err && <p role="alert" className="mt-2 font-medium">{err} Call <a href={`tel:${SITE.phoneIntl}`} className="link">{SITE.phone}</a> if it keeps happening.</p>}
               </div>
             </section>
@@ -227,13 +231,12 @@ function InStoreSchool({ school, products, plain, crumbs }: { school: School; pr
         <div className="min-w-0">
           <section aria-labelledby="visit-h">
             <h2 id="visit-h">Buy {school.short} uniform in the shop</h2>
-            <p className="measure mt-1 text-mute">{school.short} uniform is on Mitcham Road and not online yet. Come in, or call and we check your sizes. Bring your child and we measure them.</p>
+            <p className="measure mt-1 text-mute">{school.short} uniform is sold in the shop on Mitcham Road and not online yet. Come in, or call and we check your sizes. Bring your child and we measure them.</p>
             <dl className="facts mt-4 border-t-2 border-blue">
               <div><dt>Address</dt><dd>{SITE.address.street}, {SITE.address.area}, {SITE.address.city} {SITE.address.postcode}</dd></div>
               <div><dt>Hours</dt><dd>{SITE.hours}</dd></div>
               <div><dt>Phone</dt><dd><a href={`tel:${SITE.phoneIntl}`} className="link tap-pad">{SITE.phone}</a></dd></div>
             </dl>
-            <a href={`tel:${SITE.phoneIntl}`} className="btn btn-line mt-5">Call the shop</a>
           </section>
           {products.length > 0 && (
             <div className="mt-10">

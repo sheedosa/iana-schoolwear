@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react";
 
+// A reload while a basket, menu or size guide was open keeps that sheet's history entry, with the sheet now shut:
+// the first Back would then do nothing. Step out of the stale entry once, before the page starts.
+try { if ((window.history.state as { sheet?: string } | null)?.sheet) window.history.back(); } catch { /* no history */ }
+
 /** What a basket or a size guide needs while it is open: the page behind stays still, and the phone's Back
     gesture (or the browser's Back button) closes it instead of leaving the page. Escape and focus are the
     sheet's own business. `id` names the sheet in the history entry it adds. */
@@ -43,6 +47,7 @@ export function useTrap(open: boolean, box: { current: HTMLElement | null }, clo
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
+    const path = window.location.pathname;
     const stops = () => [...(box.current?.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), select")) ?? []].filter((el) => el.offsetParent !== null || el === document.activeElement);
     stops()[0]?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
@@ -55,7 +60,12 @@ export function useTrap(open: boolean, box: { current: HTMLElement | null }, clo
       else if (!e.shiftKey && (at === last || !box.current.contains(at))) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true }); };
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      // A link in the sheet went to another page: that page's heading has focus now, so leave it there.
+      if (window.location.pathname !== path) return;
+      if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+    };
   }, [open, box]);
 }
 

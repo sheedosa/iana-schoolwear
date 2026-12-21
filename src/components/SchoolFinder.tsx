@@ -5,6 +5,7 @@ import { smallImg } from "../lib/img";
 import { useSchools } from "../lib/school";
 import { SITE } from "../data/site";
 import { VLink, go as goTo, schoolVT } from "./VLink";
+import { matchSchools as match } from "../lib/school-match";
 
 const initials = (s: School) => s.short.replace(/[^A-Z]/g, "").slice(0, 2);
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -26,11 +27,6 @@ export function SchoolMark({ school, size = "", shared = false, eager = false }:
   );
 }
 
-const match = (schools: School[], q: string) => {
-  const t = q.trim().toLowerCase();
-  return t ? schools.filter((s) => s.name.toLowerCase().includes(t) || s.area.toLowerCase().includes(t)) : schools;
-};
-
 export const NotListed = () => <>School not listed? Call <a href={`tel:${SITE.phoneIntl}`} className="link">{SITE.phone}</a> and ask.</>;
 
 /** The school field in the blue bar. Type, pick with the arrow keys or a tap, and the school's list opens.
@@ -39,7 +35,9 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
   const { schools, choose } = useSchools();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
+  // No line is marked until the parent types or moves with the arrow keys, so Enter (the phone's "Go") on an
+  // untouched field opens nothing.
+  const [active, setActive] = useState(-1);
   const navigate = useNavigate();
   const box = useRef<HTMLDivElement>(null);
 
@@ -50,7 +48,7 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
   }, []);
 
   const matches = useMemo(() => match(schools, q), [q, schools]);
-  const pick = (s: School) => { setOpen(false); setQ(""); choose(s.slug); (document.activeElement as HTMLElement | null)?.blur(); goTo(navigate, `/schools/${s.slug}`); };
+  const pick = (s: School) => { setOpen(false); setQ(""); setActive(-1); choose(s.slug); (document.activeElement as HTMLElement | null)?.blur(); goTo(navigate, `/schools/${s.slug}`); };
   const listId = `${id}-list`;
 
   return (
@@ -60,13 +58,13 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
         <input
           id={id}
           value={q}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(0); }}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); setActive(e.target.value.trim() ? 0 : -1); }}
           onClick={() => setOpen(true)}
           onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, matches.length - 1)); }
             if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
-            if (e.key === "Enter" && open && matches[active]) { e.preventDefault(); pick(matches[active]); }
+            if (e.key === "Enter") { e.preventDefault(); if (open && matches[active]) pick(matches[active]); }
             if (e.key === "Escape") setOpen(false);
             if (e.key === "Tab") setOpen(false);
           }}
@@ -98,6 +96,8 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
           <p className="px-3 py-3 text-mute"><NotListed /></p>
         </div>
       )}
+      {/* Read out as the list narrows: how many schools are left, or that none match. */}
+      <p role="status" className="sr-only">{open && q.trim() ? (matches.length ? `${plural(matches.length, "school")} listed` : `No school matches ${q.trim()}`) : ""}</p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { asset } from "./shopify";
+import shapes from "./photo-shapes.json";
 
 // Sized copies of a product photo. Local photos are cut by scripts/images.mjs into public/img/products/w/;
 // photos served by Shopify are asked for at the width through the CDN's own `width` parameter.
@@ -23,5 +24,10 @@ const set = (src: string, widths: readonly Width[]) => widths.map((w) => `${size
 /** A picture in a small square: the 64px row picture, a school's mark, a gallery key. `box` is its width in CSS px. */
 export const smallImg = (src: string, box: number) => ({ src: sized(src, 128), srcSet: set(src, [128, 192]), sizes: `${box}px`, width: box, height: box, decoding: "async" as const });
 
-/** The product page picture: 320px at most, narrower on a small phone. */
-export const largeImg = (src: string) => ({ src: sized(src, 640), srcSet: set(src, [320, 640]), sizes: "(max-width: 352px) calc(100vw - 2rem), 320px", width: 320, height: 320, decoding: "async" as const });
+/** The product page picture: 320px wide at most, narrower on a small phone, in the photo's own shape. The shape
+    comes from scripts/images.mjs (photo-shapes.json); a photo it has not measured (one served by the store) is
+    given a square until it loads. */
+export const largeImg = (src: string) => {
+  const [w, h] = (shapes as Record<string, number[]>)[src] ?? [1, 1];
+  return { src: sized(src, 640), srcSet: set(src, [320, 640]), sizes: "(max-width: 352px) calc(100vw - 2rem), 320px", width: 320, height: Math.round((320 * h) / w), decoding: "async" as const };
+};

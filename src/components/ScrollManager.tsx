@@ -21,6 +21,23 @@ function toAnchor(hash: string) {
   return stop;
 }
 
+// Whether this is the very first page of the visit. Decided once: the router gives that entry the key "default"
+// for as long as the tab lives, so the key cannot tell a first arrival from a later step Back to the same entry.
+let arriving = true;
+let lastPath: string | null = null;
+// The history entry on screen. Set as a page is drawn, before it scrolls, so a position is never noted against
+// the entry the reader has just left (the move to the top of a new page used to be able to overwrite it).
+let onScreen = "";
+
+/** A new page hands keyboard and screen reader focus to its heading, so the reader starts at the top of the new
+    page and hears what it is (WCAG 2.4.3). The page does not scroll for it and a mouse user sees no ring. */
+function focusHeading() {
+  const h1 = document.querySelector<HTMLElement>("#main h1");
+  if (!h1) return;
+  h1.setAttribute("tabindex", "-1");
+  h1.focus({ preventScroll: true });
+}
+
 export function ScrollManager() {
   const { key, pathname, hash, state } = useLocation();
   const type = useNavigationType();
@@ -35,23 +52,40 @@ export function ScrollManager() {
   // Note the position as the reader scrolls: one read per frame, nothing else.
   useEffect(() => {
     let frame = 0;
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; seen.set(id, window.scrollY); }); };
+    const onScroll = () => {
+      const entry = onScreen;
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (entry === onScreen) seen.set(entry, window.scrollY); });
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => { window.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
-  }, [id]);
+  }, []);
 
   useLayoutEffect(() => {
+    onScreen = id;
+    const first = arriving; arriving = false;
+    const moved = lastPath !== null && lastPath !== pathname; lastPath = pathname;
     if (type === "POP") {
-      // The first page of a visit counts only when it is a reload or a step back into the site.
+      // The first page of a visit starts at the top unless it is a reload or a step back into the site. After that,
+      // Back to it returns to where the reader was, like any other page.
       const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-      const fresh = key === "default" && nav?.type !== "reload" && nav?.type !== "back_forward";
+      const fresh = first && nav?.type !== "reload" && nav?.type !== "back_forward";
       const y = fresh ? undefined : seen.get(id);
-      if (y !== undefined) { window.scrollTo(0, y); return; }
+      if (y !== undefined) {
+        // A long listing lays out only the lines near the screen and guesses the height of the rest, so the place
+        // noted on the way out is wrong for a freshly drawn page. Lay every line out for this one scroll (measured
+        // on a phone: Back landed 180 to 550px from where the reader left without this); the lines remember their height.
+        const root = document.documentElement;
+        root.classList.add("restoring");
+        window.scrollTo(0, y);
+        requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("restoring")));
+        return;
+      }
       if (!hash) { window.scrollTo(0, 0); return; }
       return toAnchor(hash);
     }
     // A filter, a sort or the filter sheet changes the address but not the page: stay where the reader is.
     if ((state as { keepScroll?: boolean } | null)?.keepScroll) return;
+    if (moved) focusHeading();
     if (!hash) { window.scrollTo(0, 0); return; }
     return toAnchor(hash);
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps

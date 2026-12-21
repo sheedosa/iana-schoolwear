@@ -4,6 +4,40 @@ import { SIZE_GROUPS, SORTS, written, type Facet, type Filters, type Sort } from
 import { useLock, useTrap } from "../lib/sheet";
 
 const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+const SIZE_WAITS = "To filter by size, choose one item type first.";
+
+/** After a control has removed itself (a tag, "Clear all"), put focus on what took its place: the tag now at the
+    same position, else the last tag, else the filter button. Focus never falls back to the top of the page. */
+function refocus(root: HTMLElement | null, index: number) {
+  const pressed = document.activeElement as HTMLElement | null;
+  let tries = 0;
+  // The list redraws a moment after the press (the address changes first): wait until the pressed control has gone.
+  const step = () => {
+    if (pressed?.isConnected && pressed !== document.body && ++tries < 90) { requestAnimationFrame(step); return; }
+    const at = document.activeElement;
+    if (!root?.isConnected || (at && at !== document.body && at.isConnected)) return;
+    const tags = root.querySelectorAll<HTMLElement>(".tag");
+    const next = tags[Math.min(index, tags.length - 1)] ?? [...root.querySelectorAll<HTMLElement>(".tool-btn")].find((el) => el.offsetParent !== null);
+    next?.focus({ preventScroll: true });
+  };
+  requestAnimationFrame(step);
+}
+
+/** A tick or a pressed key shows at once and the list follows: the choice lives in the address, which the router
+    changes a moment later, and without this the box would read unticked until then (measured: about 190ms on a slow phone). */
+function useEcho(value: boolean): [boolean, (v: boolean) => void] {
+  const [on, setOn] = useState(value);
+  useEffect(() => { setOn(value); }, [value]);
+  return [on, setOn];
+}
+function SizeKey({ on, label, name, onToggle }: { on: boolean; label: string; name: string; onToggle: () => void }) {
+  const [shown, setShown] = useEcho(on);
+  return <button type="button" className="key" aria-pressed={shown} onClick={() => { setShown(!shown); onToggle(); }} aria-label={name}>{label}</button>;
+}
+function Tick({ id, on, onToggle }: { id: string; on: boolean; onToggle: () => void }) {
+  const [shown, setShown] = useEcho(on);
+  return <input id={id} type="checkbox" checked={shown} onChange={() => { setShown(!shown); onToggle(); }} />;
+}
 
 /** A filter's values: sizes as keys you can press several of, everything else as ticked lines with a count. */
 function Options({ facet, f, idPrefix }: { facet: Facet; f: Filters; idPrefix: string }) {
@@ -16,7 +50,7 @@ function Options({ facet, f, idPrefix }: { facet: Facet; f: Filters; idPrefix: s
             {groups.length > 1 && <p className="t-small mb-1.5 font-medium text-mute">{g}</p>}
             <div className="keys keys-sm">
               {opts.map((o) => (
-                <button key={o.id} type="button" className="key" aria-pressed={facet.chosen.includes(o.id)} onClick={() => f.toggle("size", o.id)} aria-label={`${o.label}, ${items(o.n)}`}>{o.label}</button>
+                <SizeKey key={o.id} on={facet.chosen.includes(o.id)} label={o.label} name={`${o.label}, ${items(o.n)}`} onToggle={() => f.toggle("size", o.id)} />
               ))}
             </div>
           </div>
@@ -31,7 +65,7 @@ function Options({ facet, f, idPrefix }: { facet: Facet; f: Filters; idPrefix: s
         return (
           <li key={o.id}>
             <label htmlFor={id} className="check">
-              <input id={id} type="checkbox" checked={facet.chosen.includes(o.id)} onChange={() => f.toggle(facet.key, o.id)} />
+              <Tick id={id} on={facet.chosen.includes(o.id)} onToggle={() => f.toggle(facet.key, o.id)} />
               <span className="min-w-0 flex-1">{o.label}</span>
               <span className="num text-mute">{o.n}</span>
             </label>
@@ -90,12 +124,13 @@ function FilterBar({ f }: { f: Filters }) {
             {isOpen && (
               <div id={`fpop-${facet.key}`} className={`pop panel-in ${facet.key === "size" ? "pop-wide" : ""}`} role="group" aria-label={facet.name}>
                 <Options facet={facet} f={f} idPrefix="bar" />
-                {facet.chosen.length > 0 && <button type="button" className="link tap mt-1" onClick={() => f.set(facet.key, [])}>Clear {facet.name.toLowerCase()}</button>}
+                {facet.chosen.length > 0 && <button type="button" className="link tap mt-1" onClick={() => { f.set(facet.key, []); document.getElementById(`fbtn-${facet.key}`)?.focus(); }}>Clear {facet.name.toLowerCase()}</button>}
               </div>
             )}
           </div>
         );
       })}
+      {f.sizeWaits && <p className="t-small text-mute">{SIZE_WAITS}</p>}
     </div>
   );
 }
@@ -121,9 +156,9 @@ function FilterSheet({ f, close }: { f: Filters; close: () => void }) {
             const isOpen = !shut[facet.key];
             return (
               <section key={facet.key} className="border-b border-line py-1">
-                <h3 className="!font-sans !text-base !font-semibold">
-                  <button type="button" className="fold" aria-expanded={isOpen} aria-controls={`fsec-${facet.key}`} onClick={() => setShut((s) => ({ ...s, [facet.key]: isOpen }))}>
-                    <span className="min-w-0 flex-1 text-left">{facet.name}{facet.chosen.length > 0 && <span className="t-small block font-normal text-mute">{facet.chosen.map((id) => facet.options.find((o) => o.id === id)?.label).join(", ")}</span>}</span>
+                <h3>
+                  <button type="button" className="fold fold-top" aria-expanded={isOpen} aria-controls={`fsec-${facet.key}`} onClick={() => setShut((s) => ({ ...s, [facet.key]: isOpen }))}>
+                    <span className="min-w-0 flex-1 text-left">{facet.name}{facet.chosen.length > 0 && <span className="t-small block font-sans font-normal text-mute">{facet.chosen.map((id) => facet.options.find((o) => o.id === id)?.label).join(", ")}</span>}</span>
                     <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
                   </button>
                 </h3>
@@ -131,9 +166,10 @@ function FilterSheet({ f, close }: { f: Filters; close: () => void }) {
               </section>
             );
           })}
+          {f.sizeWaits && <p className="py-3 text-mute">{SIZE_WAITS}</p>}
         </div>
         <div className="flex items-center gap-4 border-t-2 border-blue px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-          <button type="button" className="link tap shrink-0" onClick={f.clear} disabled={!f.count}>Clear all</button>
+          <button type="button" className="link tap shrink-0 aria-disabled:text-mute aria-disabled:no-underline" onClick={() => { if (f.count) f.clear(); }} aria-disabled={!f.count}>Clear all</button>
           <button type="button" className="btn btn-line flex-1" onClick={close}>Show {items(f.results.length)}</button>
         </div>
       </div>
@@ -166,12 +202,13 @@ export function FilterTools({ f, idPrefix = "list" }: { f: Filters; idPrefix?: s
   const openSheet = () => navigate({ pathname: loc.pathname, search: loc.search, hash: loc.hash }, { state: { filterSheet: true, keepScroll: true } });
   const closeSheet = () => navigate(-1);
 
+  const root = useRef<HTMLDivElement>(null);
   const hasFilters = f.facets.length > 0;
-  const canSort = f.total > 2;
+  const canSort = f.tools;
   if (!hasFilters && !canSort) return null;
 
   return (
-    <div className="filters mt-4">
+    <div ref={root} className="filters mt-4">
       <div className="flex items-center justify-between gap-3 lg:flex-wrap lg:gap-x-4 lg:gap-y-2">
         {hasFilters && (
           <button type="button" className="tool-btn lg:hidden" onClick={openSheet} aria-haspopup="dialog" aria-expanded={sheetOpen} data-on={f.count > 0}>
@@ -184,13 +221,13 @@ export function FilterTools({ f, idPrefix = "list" }: { f: Filters; idPrefix?: s
       </div>
       {f.applied.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filters in use">
-          {f.applied.map((a) => (
-            <button key={`${a.key}-${a.id}`} type="button" className="tag" onClick={() => f.toggle(a.key, a.id)} aria-label={`Remove filter: ${a.label}`}>
+          {f.applied.map((a, i) => (
+            <button key={`${a.key}-${a.id}`} type="button" className="tag" onClick={() => { f.toggle(a.key, a.id); refocus(root.current, i); }} aria-label={`Remove filter: ${a.label}`}>
               {a.label}
               <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.75" /></svg>
             </button>
           ))}
-          <button type="button" className="link tap px-1" onClick={f.clear}>Clear all</button>
+          <button type="button" className="link tap px-1" onClick={() => { f.clear(); refocus(root.current, 0); }}>Clear all</button>
         </div>
       )}
       <p className="num mt-3 text-mute" aria-live="polite" aria-atomic="true">
@@ -207,7 +244,7 @@ export function NoMatch({ f }: { f: Filters }) {
     <div className="measure mt-4 border-t-2 border-blue pt-4">
       <p className="font-semibold">No items match these filters.</p>
       <p className="mt-1 text-mute">Remove a filter above, or clear them all to see every item again.</p>
-      <button type="button" className="btn btn-line mt-3" onClick={f.clear}>Clear all filters</button>
+      <button type="button" className="btn btn-line mt-3" onClick={() => { f.clear(); refocus(document.querySelector<HTMLElement>(".filters"), 0); }}>Clear all filters</button>
     </div>
   );
 }
