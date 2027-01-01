@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Seo, breadcrumbs } from "../components/Seo";
 import { SITE, money } from "../data/site";
+import { PageHead } from "../components/PageHead";
 
 const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
@@ -15,13 +16,12 @@ export function Delivery() {
   return (
     <>
       <Seo title="Delivery and returns" description={`Standard delivery ${money(d.standard.price)} (${d.standard.time}), express ${money(d.express.price)} (${d.express.time}), free from £${d.freeOver}. School drop-off £${d.schoolDropOff}, or click and collect in Tooting. ${SITE.returns.days}-day returns.`} path="/delivery" jsonLd={breadcrumbs([{ name: "Home", path: "/" }, { name: "Delivery and returns", path: "/delivery" }])} />
-      <div className="wrap py-8 lg:py-10"><div className="max-w-[760px]">
-        <h1>Delivery and returns</h1>
-        <p className="measure mt-2 text-mute">Delivery is free on orders of £{d.freeOver} and over.</p>
+      <PageHead crumbs={[{ to: "/", label: "Home" }, { label: "Delivery and returns" }]} title="Delivery and returns">Delivery is free on orders of £{d.freeOver} and over.</PageHead>
+      <div className="wrap pt-6 lg:pt-10"><div className="max-w-[760px]">
 
-        <section id="delivery" className="mt-7" aria-labelledby="del-h">
+        <section id="delivery" aria-labelledby="del-h">
           <h2 id="del-h">Four ways to get your order</h2>
-          <table className="mt-3 w-full border-t-2 border-blue text-left">
+          <div className="tbl mt-3"><table className="w-full text-left">
             <caption className="sr-only">Delivery options and prices</caption>
             <thead className="sr-only sm:not-sr-only">
               <tr className="t-small border-b border-line text-mute"><th scope="col" className="py-2 pr-4 font-medium">Option</th><th scope="col" className="py-2 pr-4 font-medium">Price</th><th scope="col" className="py-2 font-medium">When and where</th></tr>
@@ -35,7 +35,7 @@ export function Delivery() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </section>
 
         <section id="returns" className="mt-10" aria-labelledby="ret-h">

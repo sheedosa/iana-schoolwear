@@ -1,312 +1,584 @@
 @import "tailwindcss";
 
-/* I&A Schoolwear, version 4: the order form.
-   White ground, School Blue for the bar, links, fields and focus, School Yellow for the one buy button.
-   Two faces: Fredoka (rounded) for headings, school names, buttons and the phone bar; Lexend for everything
-   that is read or counted. Cormorant lives only inside the lockup SVG. */
+/* I&A Schoolwear, version 13: the kit list. A uniform list to tick off: pick the school, tick the essentials,
+   choose one size, see one total, press one yellow button. White ground with blue-tint surfaces; School Blue does
+   the work; School Yellow is the one buy action and progress. Two faces: Besley for short headings, school names
+   and buttons; Figtree for everything that is read or counted. Cormorant lives only inside the lockup SVG. */
 
-/* The two faces are served from this site (latin subset, one variable file each; index.html preloads both).
-   Each has a stand-in cut from a font already on the device and scaled to the same width and line height,
-   so the text does not move when the real face arrives. */
+/* Both faces are served from this site (latin subset, one variable file each; vite.config.ts preloads both).
+   Each has stand-ins cut from fonts already on the device and scaled to the same width and line height at the
+   weight in use, so text does not move when the real face arrives (figures recomputed for v13 with builds/v12/iana-schoolwear/fallback.py: unchanged). */
 @font-face {
-  font-family: "Fredoka"; font-style: normal; font-weight: 500 600; font-display: swap;
-  src: url("@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2") format("woff2-variations");
+  font-family: "Besley"; font-style: normal; font-weight: 600 800; font-display: swap;
+  src: url("@fontsource-variable/besley/files/besley-latin-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Lexend"; font-style: normal; font-weight: 400 600; font-display: swap;
-  src: url("@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2") format("woff2-variations");
+  font-family: "Figtree"; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url("@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-@font-face {
-  font-family: "Fredoka Fallback"; font-weight: 500 600;
-  src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Neue Bold"), local("Roboto Bold"), local("Roboto-Bold"), local("Liberation Sans Bold");
-  size-adjust: 94%; ascent-override: 103.6%; descent-override: 25.1%; line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Lexend Fallback"; font-weight: 400 600;
-  src: local("Arial"), local("ArialMT"), local("Helvetica Neue"), local("Roboto"), local("Roboto-Regular"), local("Liberation Sans");
-  size-adjust: 108%; ascent-override: 92.6%; descent-override: 23.1%; line-gap-override: 0%;
-}
+/* Besley is wide: against Times New Roman Bold (Liberation Serif Bold has the same widths) it needs 123 to 132%. */
+@font-face { font-family: "Besley Fallback"; font-weight: 600; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("Tinos Bold"); size-adjust: 123.1%; ascent-override: 101.5%; descent-override: 34.5%; line-gap-override: 0%; }
+@font-face { font-family: "Besley Fallback"; font-weight: 700; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("Tinos Bold"); size-adjust: 127.1%; ascent-override: 98.3%; descent-override: 33.4%; line-gap-override: 0%; }
+@font-face { font-family: "Besley Fallback"; font-weight: 800; src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold"), local("Tinos Bold"); size-adjust: 131.8%; ascent-override: 94.9%; descent-override: 32.3%; line-gap-override: 0%; }
+/* Android has no Times: Noto Serif Bold is wider, so it needs less (estimated from its published widths, not measured here). */
+@font-face { font-family: "Besley Fallback Noto"; font-weight: 600 800; src: local("Noto Serif Bold"), local("NotoSerif-Bold"); size-adjust: 104%; ascent-override: 120%; descent-override: 41%; line-gap-override: 0%; }
+@font-face { font-family: "Figtree Fallback"; font-weight: 400 500; src: local("Arial"), local("ArialMT"), local("Helvetica Neue"), local("Liberation Sans"), local("Roboto"), local("Roboto-Regular"); size-adjust: 100.8%; ascent-override: 94.2%; descent-override: 24.8%; line-gap-override: 0%; }
+@font-face { font-family: "Figtree Fallback"; font-weight: 600; src: local("Arial Bold"), local("Arial-BoldMT"), local("Helvetica Neue Bold"), local("Liberation Sans Bold"), local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 95.1%; ascent-override: 99.9%; descent-override: 26.3%; line-gap-override: 0%; }
 
 @theme {
-  --font-display: "Fredoka", "Fredoka Fallback", ui-rounded, system-ui, sans-serif;
-  --font-sans: "Lexend", "Lexend Fallback", ui-sans-serif, system-ui, sans-serif;
-  --color-ink: #45353a;        /* text */
-  --color-mute: #665359;       /* secondary text: AA on white and on the tint */
-  --color-blue: #4169e1;       /* School Blue: the bar, field borders, focus */
-  --color-blue-deep: #2f55c8;  /* link text and pressed keys: AA on white and on the tint */
-  --color-tint: #edf1fd;       /* row hover, chosen school, a row with a quantity */
-  --color-line: #cfd6ea;       /* 1px row lines */
-  --color-sun: #ffde59;        /* School Yellow: add to basket, nothing else */
-  --color-sun-deep: #f5cc2e;
-  --radius-ctl: 6px;
+  --font-display: "Besley", "Besley Fallback", "Besley Fallback Noto", Georgia, serif;
+  --font-sans: "Figtree", "Figtree Fallback", Arial, sans-serif;
+  --color-ink: #45353a;        /* text: 11.5:1 on white, 10.2:1 on the tint */
+  --color-mute: #665359;       /* secondary text: 6.3:1 on the tint */
+  --color-blue: #4169e1;       /* School Blue: the bar, chosen keys, rules. White on it is 4.85:1 */
+  --color-blue-deep: #2748b8;  /* link text and glyph lines: 7.8:1 on white, 6.9:1 on the tint */
+  --color-navy: #1f3a96;       /* lettering on tint buttons, the focus ring */
+  --color-tint: #edf1fd;       /* the surface: page heads, tiles, the kit, quiet buttons */
+  --color-tint-2: #dfe6fb;     /* the surface pressed or under the pointer */
+  --color-wash: #f6f8fe;       /* the lightest tint: a disabled key */
+  --color-line: #cfd6ea;       /* 1px lines */
+  --color-sun: #ffde59;        /* School Yellow: the buy button, progress, the basket count */
+  --color-sun-deep: #f3cd3c;
+  --radius-ctl: 12px;          /* controls */
+  --radius-s: 10px;            /* small things: a mark, a thumb, a key in a stepper */
+  --radius-panel: 14px;        /* surfaces */
 }
 
 :root {
-  /* Tuned for Fredoka: it sets narrower and softer than Lexend, so headings sit a step larger, at tracking 0. */
-  --t-h1: clamp(1.75rem, 1.4rem + 1.5vw, 2.375rem);    /* 28 to 38 */
-  --t-h2: clamp(1.375rem, 1.26rem + 0.5vw, 1.625rem);  /* 22 to 26 */
-  --t-h3: 1.1875rem;                                    /* 19 */
-  --t-name: 1.0625rem;                                  /* 17: a school's name in a list */
-  --t-btn: 1.0625rem;                                   /* 17: button and phone bar lettering */
+  /* One type scale, 390 to 1280 (TYPE-SPEC section 4). Besley is wide, so the steps are tight and every Besley
+     element sets its own line height. */
+  --t-h1: clamp(1.75rem, 1.4916rem + 1.573vw, 2.75rem);        /* 30 to 44 */
+  --t-h2: clamp(1.375rem, 1.3006rem + 0.5618vw, 1.75rem);      /* 23 to 28 */
+  --t-h3: clamp(1.1875rem, 1.16rem + 0.112vw, 1.25rem);        /* 19 to 20 */
+  --t-name: clamp(1rem, 0.9865rem + 0.0562vw, 1.0625rem);      /* 16 to 17: a school's name, a tile's name */
+  --t-btn: clamp(1.03125rem, 1.0176rem + 0.0562vw, 1.0625rem); /* 16.5 to 17: button lettering */
+  --t-lede: clamp(1.0625rem, 1.035rem + 0.112vw, 1.125rem);    /* 17 to 18 */
+  --t-body: 1rem;
   --t-small: 0.875rem;
-  --ease-out: cubic-bezier(.2, .7, .3, 1);
+  /* One spacing scale. Everything between blocks and inside surfaces is one of these steps. */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4rem;
+  --gutter-l: max(var(--s-4), env(safe-area-inset-left));
+  --gutter-r: max(var(--s-4), env(safe-area-inset-right));
+  --block: var(--s-6);          /* the room above and below a block of a page */
+  --pad: var(--s-4);            /* the padding of a surface */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
   --dur-1: 140ms;
-  --dur-2: 260ms;
-  --tabbar: calc(3.5rem + env(safe-area-inset-bottom)); /* the phone bar at the bottom */
+  --dur-2: 220ms;
+  /* The one depth level: what floats over the page (the saved card, a list of suggestions, a panel, a sheet). */
+  --lift: 0 1px 2px rgb(31 58 150 / 0.08), 0 8px 22px rgb(31 58 150 / 0.10);
+  --tabbar: calc(3.75rem + env(safe-area-inset-bottom)); /* the phone bar at the bottom */
   --head: 0px;                                           /* height of the sticky header (desktop only) */
 }
-@media (min-width: 1024px) { :root { --tabbar: 0px; --head: 6.75rem; } }
-/* A phone on its side: the screen is short, so the bottom bar is slimmer (see the end of the components layer). */
+@media (min-width: 640px) { :root { --gutter-l: max(var(--s-5), env(safe-area-inset-left)); --gutter-r: max(var(--s-5), env(safe-area-inset-right)); } }
+@media (min-width: 1024px) { :root { --tabbar: 0px; --head: 7.375rem; --gutter-l: var(--s-6); --gutter-r: var(--s-6); --block: var(--s-7); --pad: var(--s-5); } }
+/* A phone on its side: the screen is short, so the bottom bar is slimmer. */
 @media (orientation: landscape) and (max-height: 480px) and (max-width: 1023.98px) { :root { --tabbar: calc(2.875rem + env(safe-area-inset-bottom)); } }
 
 @layer base {
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   }
   ::view-transition-group(*) { animation-duration: var(--dur-2); animation-timing-function: var(--ease-out); }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
 
   /* What scrolls into view (a focused control, an #anchor) stops clear of the sticky header and of the bars fixed
-     to the bottom: the phone's tab bar and, on a page with the size table, its sticky total and button, so keyboard
-     focus is never hidden under them (WCAG 2.2 SC 2.4.11). */
+     to the bottom: the phone's tab bar and, where one shows, the sticky total above it (WCAG 2.2 SC 2.4.11). */
   html { scroll-padding-top: calc(var(--head) + 1rem); scroll-padding-bottom: calc(var(--tabbar) + 1rem); -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html:has(.order-foot:not([data-plain="true"])), html:has(.sticky-total) { scroll-padding-bottom: calc(var(--tabbar) + 7.5rem); }
   /* 1rem, not 16px: the text follows the reader's own font size setting. */
-  body { @apply bg-white text-ink font-sans antialiased; font-size: 1rem; font-weight: 400; line-height: 1.5; }
-  /* A basket or size guide is open: the page behind does not scroll. */
-  html:has(.order-foot:not([data-plain="true"])) { scroll-padding-bottom: calc(var(--tabbar) + 7.5rem); }
+  body { @apply bg-white text-ink font-sans antialiased; font-size: var(--t-body); font-weight: 400; line-height: 1.5; font-kerning: normal; }
+  /* A basket, menu or size guide is open: the page behind does not scroll. */
   html.locked, html.locked body { overflow: hidden; overscroll-behavior: none; }
   /* An unknown address is being sent to its page (404.html): do not show Home in the meantime. */
   html[data-rerouting] #root { visibility: hidden; }
   a, button, input, select, textarea, summary, label, [role="option"] { touch-action: manipulation; }
   strong, b { font-weight: 600; }
 
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; text-wrap: balance; overflow-wrap: break-word; hyphens: none; }
-  h1 { font-size: var(--t-h1); line-height: 1.12; }
-  h2 { font-size: var(--t-h2); line-height: 1.15; }
-  h3 { font-size: var(--t-h3); line-height: 1.2; }
+  h1, h2, h3 { font-family: var(--font-display); font-synthesis: none; text-wrap: balance; overflow-wrap: break-word; hyphens: none; }
+  h1 { font-size: var(--t-h1); font-weight: 800; line-height: 1.1; letter-spacing: -0.015em; }
+  h2 { font-size: var(--t-h2); font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+  h3 { font-size: var(--t-h3); font-weight: 700; line-height: 1.2; letter-spacing: 0; }
   p { text-wrap: pretty; }
   input, select, textarea { font-size: 1rem; }
   /* A new page hands focus to its heading so a screen reader starts there; the heading is not a control, so no ring. */
   h1[tabindex="-1"]:focus { outline: none; }
   address { font-style: normal; }
 
-  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; border-radius: 6px; }
   .on-blue a:focus-visible, .on-blue button:focus-visible { outline-color: var(--color-sun); }
 }
 
 @layer components {
   /* The side padding is never less than the notch or the rounded corner of a phone on its side. */
-  .wrap { @apply mx-auto w-full max-w-[1120px]; padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right)); }
-  @media (min-width: 640px) { .wrap { padding-left: max(1.5rem, env(safe-area-inset-left)); padding-right: max(1.5rem, env(safe-area-inset-right)); } }
-  .t-small { font-size: var(--t-small); line-height: 1.45; }
-  .measure { max-width: 60ch; }
-  .num { font-variant-numeric: tabular-nums; }
-  /* A school's name, wherever schools are listed to choose from. */
-  .name { font-family: var(--font-display); font-weight: 600; font-size: var(--t-name); line-height: 1.15; letter-spacing: 0; }
-  .link { color: var(--color-blue-deep); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .wrap { margin-inline: auto; width: 100%; max-width: 76rem; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
+  .t-small { font-size: var(--t-small); line-height: 1.4; letter-spacing: 0.005em; }
+  .lede { font-size: var(--t-lede); line-height: 1.5; }
+  .measure { max-width: 34rem; }
+  .num { font-family: var(--font-sans); font-variant-numeric: lining-nums tabular-nums; }
+  /* A school's name wherever schools are listed, and the name on a tile. */
+  .name { font-family: var(--font-display); font-synthesis: none; font-weight: 600; font-size: var(--t-name); line-height: 1.2; letter-spacing: 0; }
+  .h3 { font-family: var(--font-display); font-synthesis: none; font-weight: 700; font-size: var(--t-h3); line-height: 1.2; }
+  .link { color: var(--color-blue-deep); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
   .link:active { text-decoration-thickness: 2px; }
   @media (hover: hover) { .link:hover { text-decoration-thickness: 2px; } }
   .tap { @apply inline-flex min-h-11 items-center; }
   /* A link inside a line of text that is worth a full 44px to the thumb (a phone number): the box grows, the line does not. */
   .tap-pad { display: inline-block; padding-block: 0.75rem; margin-block: -0.75rem; }
+  /* A link that leads on from a block: plain words, a little heavier. */
+  .more { @apply inline-flex min-h-11 items-center gap-1.5 font-semibold; color: var(--color-blue-deep); text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+  @media (hover: hover) { .more:hover { text-decoration-thickness: 2px; } }
+  .ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-  /* Buttons. Yellow is the buy button and nothing else; everything else is a blue-lined button or a link. */
-  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-ctl px-5 py-2.5; font-family: var(--font-display); font-weight: 500; font-size: var(--t-btn); line-height: 1.2; letter-spacing: 0; transition: background-color var(--dur-1) ease-out, border-color var(--dur-1) ease-out; }
-  .btn-buy { @apply bg-sun text-ink; }
-  .btn-buy:disabled { background: #eceef4; color: var(--color-mute); cursor: not-allowed; }
-  .btn-line { @apply border-2 border-blue bg-white text-blue-deep; }
-  /* Hover is for a mouse only, so it cannot stick after a tap. A press answers at once, with no fade in. */
-  @media (hover: hover) {
-    .btn-buy:hover:not(:disabled) { @apply bg-sun-deep; }
-    .btn-line:hover { @apply bg-tint; }
-  }
-  .btn:active { transition: none; }
+  /* Garment glyphs: one line, round joins, one yellow detail. */
+  .glyph { fill: none; stroke: var(--color-blue-deep); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .glyph .y { fill: var(--color-sun); stroke: none; }
+  .glyph .y.dot { stroke: var(--color-blue-deep); }
+  .glyph .y-line { stroke: var(--color-blue-deep); }
+  .glyph-box { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-s); background: #ffffff; }
+
+  /* Buttons. Yellow is the buy button and nothing else. Blue is the way on; tint is everything quieter. */
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 px-5 py-2.5; border-radius: var(--radius-ctl); font-family: var(--font-display); font-synthesis: none; font-weight: 700; font-size: var(--t-btn); line-height: 1.2; letter-spacing: 0.005em; text-align: center; font-variant-numeric: lining-nums tabular-nums; transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1) ease-out; }
+  .btn:active:not(:disabled) { transform: scale(0.97); transition: none; }
+  .btn-buy { @apply bg-sun text-ink; box-shadow: inset 0 -2px 0 rgb(69 53 58 / 0.18); }
+  .btn-buy:disabled { background: #eceef4; color: var(--color-mute); cursor: progress; box-shadow: none; }
   .btn-buy:active:not(:disabled) { @apply bg-sun-deep; }
-  .btn-line:active { @apply bg-tint; }
+  .btn-blue { @apply bg-blue text-white; }
+  .btn-blue:disabled { background: #8ea0d6; cursor: progress; }
+  .btn-tint, .btn-line { background: var(--color-tint); color: var(--color-navy); }
+  .btn-tint:active, .btn-line:active { background: var(--color-tint-2); }
+  .on-tint .btn-tint, .on-tint .btn-line { background: #ffffff; }
+  /* Hover is for a mouse only, so it cannot stick after a tap. */
+  @media (hover: hover) {
+    .btn-buy:hover:not(:disabled) { background: #ffd83d; }
+    .btn-blue:hover:not(:disabled) { background: var(--color-blue-deep); }
+    .btn-tint:hover, .btn-line:hover, .on-tint .btn-tint:hover, .on-tint .btn-line:hover { background: var(--color-tint-2); }
+  }
+  .icon-btn { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; flex: none; background: var(--color-tint); border-radius: var(--radius-ctl); color: var(--color-navy); }
+  .icon-btn:active { background: var(--color-tint-2); }
+  @media (hover: hover) { .icon-btn:hover { background: var(--color-tint-2); } }
 
-  /* ---- The bar: lockup, the school field, the basket ---- */
-  .bar { position: relative; background: var(--color-blue); color: #ffffff; }
-  .field { @apply flex min-w-0 items-center gap-2.5 rounded-ctl bg-white pl-3.5 pr-2 text-ink; border: 2px solid #ffffff; }
-  .field:focus-within { border-color: var(--color-ink); outline: 3px solid var(--color-sun); outline-offset: 1px; }
-  .field input { @apply min-h-11 w-full min-w-0 bg-transparent; }
-  .field input:focus-visible { outline: none; }
+  /* ---- The bar: lockup, the school field, the basket; on desktop the categories under them ---- */
+  .bar { position: relative; z-index: 40; background: var(--color-blue); color: #ffffff; padding-top: env(safe-area-inset-top); }
+  .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2) var(--s-3); align-items: center; padding-block: var(--s-2) var(--s-3); }
+  .lockup { display: inline-flex; align-items: center; min-height: 2.75rem; min-width: 0; }
+  .lockup img { width: min(206px, 52vw); height: auto; }
+  .bar-side { display: flex; align-items: center; gap: var(--s-2); }
+  .bar-note { font-size: var(--t-small); font-weight: 500; }
+  .bar-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-width: 2.75rem; min-height: 2.75rem; padding-inline: var(--s-2); color: #ffffff; font-weight: 600; border-radius: var(--radius-ctl); transition: background-color var(--dur-1) ease-out; }
+  .bar-btn:active { background: rgb(255 255 255 / 0.18); transition: none; }
+  @media (hover: hover) { .bar-btn:hover { background: rgb(255 255 255 / 0.14); } }
+  .bar-word { display: none; }
+  .bar-search { grid-column: 1 / -1; min-width: 0; }
+  .count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.4rem; height: 1.4rem; padding-inline: 0.3rem; border-radius: 99px; background: var(--color-sun); color: var(--color-ink); font-family: var(--font-sans); font-weight: 600; font-size: 0.8125rem; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+  .count[data-zero="true"] { display: none; }
+  .bar-btn .count { position: absolute; top: 1px; right: -3px; }
+  /* The count answers an add: one small bump, then still. */
+  @keyframes bump { 40% { transform: scale(1.35); } }
+  .count[data-bump="true"] { animation: bump 320ms var(--ease-out); }
+  .field { position: relative; display: flex; align-items: center; min-width: 0; }
+  .field > .ico { position: absolute; left: 0.85rem; color: var(--color-blue-deep); pointer-events: none; }
+  .field input { width: 100%; min-width: 0; height: 3rem; border-radius: var(--radius-ctl); padding: 0 1rem 0 2.8rem; background: #ffffff; color: var(--color-ink); appearance: none; }
   .field input::placeholder { color: var(--color-mute); opacity: 1; }
-  .bar-btn { @apply inline-flex min-h-11 shrink-0 items-center gap-2 rounded-ctl px-3.5; font-family: var(--font-display); font-weight: 500; font-size: var(--t-btn); border: 2px solid rgb(255 255 255 / 0.85); }
-  .bar-btn:active { background: var(--color-blue-deep); }
-  @media (hover: hover) { .bar-btn:hover { background: var(--color-blue-deep); } }
-  .count { @apply inline-flex h-6 min-w-6 items-center justify-center rounded-ctl bg-sun px-1.5 text-sm font-semibold text-ink; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
-  .options { @apply absolute inset-x-0 z-30 mt-1.5 overflow-hidden rounded-ctl bg-white text-ink; border: 2px solid var(--color-ink); }
-  .option { @apply flex min-h-12 cursor-pointer items-center gap-3 px-3 py-1.5; border-bottom: 1px solid var(--color-line); }
+  .field input:focus-visible { outline: 3px solid var(--color-sun); outline-offset: 2px; border-radius: var(--radius-ctl); }
+  .options { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 30; background: #ffffff; color: var(--color-ink); border-radius: var(--radius-panel); box-shadow: var(--lift), 0 0 0 1px var(--color-line); padding: 0.35rem; }
+  .option { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); min-height: 3.25rem; padding: 0.25rem 0.6rem; border-radius: var(--radius-s); cursor: pointer; }
   .option[aria-selected="true"], .option:active { background: var(--color-tint); }
   /* The list scrolls inside its own box and never hands the scroll on to the page. Phones leave room for the keyboard. */
   .options-list { max-height: min(42svh, 26rem); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-  @media (min-width: 1024px) { .options-list { max-height: min(60dvh, 26rem); } }
+  .options-foot { padding: var(--s-3) 0.6rem; color: var(--color-mute); }
 
-  /* The line under the bar: the school you chose, and on wide screens the other three places to go. */
-  .schoolbar { border-bottom: 1px solid var(--color-line); background: #ffffff; }
-
-
-  /* ---- The menu (v10): categories in the bar on desktop, a sheet on phones ---- */
-  .menu-btn { @apply inline-flex min-h-11 items-center gap-1.5 px-3 font-medium; color: #ffffff; transition: background-color var(--dur-1) ease-out; }
-  .menu-btn[aria-expanded="true"], .menu-btn:active { background: var(--color-blue-deep); transition: none; }
-  .menu-help { @apply inline-flex min-h-11 items-center; color: #ffffff; text-underline-offset: 4px; }
-  .menu-help[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; }
-  /* The category the page belongs to carries the same 2px line as the current help page. */
-  .menu-btn[aria-current="true"] > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-  .fold[aria-current="true"] > span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-  @media (hover: hover) { .menu-btn:hover { background: var(--color-blue-deep); } .menu-help:hover { text-decoration: underline; } }
-  .menu-btn:focus-visible, .menu-help:focus-visible { outline-offset: -3px; }
-  /* The panel hangs under the bar across the page; the page behind dims a little so the panel reads as on top
-     without a shadow. The dim takes no pointer, so moving off the panel closes it as leaving the bar does. */
-  .menu-panel { position: absolute; inset-inline: 0; top: 100%; z-index: 2; background: #ffffff; color: var(--color-ink); border-bottom: 2px solid var(--color-blue); max-height: calc(100dvh - var(--head)); overflow-y: auto; overscroll-behavior: contain; }
-  .menu-dim { position: fixed; inset: var(--head) 0 0 0; z-index: 1; background: rgb(69 53 58 / 0.25); pointer-events: none; }
-  .menu-list > li { border-bottom: 1px solid var(--color-line); }
-  .menu-list { border-top: 2px solid var(--color-blue); }
-  .menu-line { @apply flex min-h-12 items-center gap-3 py-1.5 pr-2; }
-  .menu-line:active { background: var(--color-tint); }
-  @media (hover: hover) { .menu-line:hover { background: var(--color-tint); } }
-  .menu-line:focus-visible { outline-offset: -3px; }
+  .nav { display: none; }
   @media (min-width: 1024px) {
-    .menu-cols, .menu-cols-schools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 2.5rem; border-top: 0; }
-    .menu-cols > li:nth-child(-n + 3), .menu-cols-schools > li:nth-child(-n + 3) { border-top: 2px solid var(--color-blue); }
+    .bar { position: sticky; top: 0; }
+    .bar-row { grid-template-columns: auto minmax(0, 30rem) minmax(0, 1fr); gap: var(--s-6); padding-block: var(--s-3) var(--s-2); }
+    .lockup img { width: 230px; }
+    .bar-search { grid-column: auto; }
+    .bar-side { justify-self: end; gap: var(--s-4); }
+    .bar-btn { padding-inline: var(--s-3); }
+    .bar-word { display: inline; }
+    .bar-btn .count { position: static; }
+    .bar-btn .count[data-zero="true"] { display: inline-flex; }
+    .options-list { max-height: none; overflow: visible; }
+    .nav { display: block; }
+    .nav-row { display: flex; align-items: center; gap: var(--s-1); height: 2.875rem; }
+    .nav-row > li:first-child { margin-left: calc(-1 * var(--s-3)); }
+    .nav-row > li:last-child { margin-right: calc(-1 * var(--s-3)); }
+    .nav-gap { flex: 1; }
+    .nav-link { display: inline-flex; align-items: center; gap: 0.3rem; height: 2.875rem; padding: 0 var(--s-3); color: #ffffff; font-weight: 600; line-height: 1.3; border-radius: var(--radius-s) var(--radius-s) 0 0; transition: background-color var(--dur-1) ease-out; }
+    .nav-link .ico { transition: transform var(--dur-2) var(--ease-out); }
+    .nav-link.quiet { font-weight: 400; }
+    /* The category the page belongs to carries a yellow bar; the open one becomes the tab of its panel. */
+    .nav-link[aria-current] { box-shadow: inset 0 -3px 0 var(--color-sun); border-radius: 0; }
+    .nav-link[aria-expanded="true"] { background: #ffffff; color: var(--color-navy); box-shadow: none; border-radius: var(--radius-s) var(--radius-s) 0 0; }
+    .nav-link[aria-expanded="true"] .ico { transform: rotate(180deg); }
+    .nav-link:focus-visible { outline-offset: -3px; }
+    .nav-link[aria-expanded="true"]:focus-visible { outline-color: var(--color-navy); }
   }
-  /* A line that opens or folds what is under it (the phone menu, the phone filter sheet). */
-  .fold { @apply flex w-full min-h-12 items-center gap-3 py-2 font-semibold; }
-  .fold-top { font-family: var(--font-display); font-weight: 500; font-size: var(--t-btn); }
-  .fold:focus-visible { outline-offset: -3px; }
-  @keyframes menu-in { from { transform: translateX(-100%); } }
-  .menu-in { animation: menu-in var(--dur-2) var(--ease-out); }
+  @media (hover: hover) { .nav-link:not([aria-expanded="true"]):hover { background: rgb(255 255 255 / 0.14); } }
+  /* The panel hangs under the bar across the page; the page behind dims a little. The dim takes no pointer, so
+     moving off the panel closes it as leaving the bar does. */
+  .menu-panel { position: absolute; inset-inline: 0; top: 100%; z-index: 2; background: #ffffff; color: var(--color-ink); box-shadow: 0 18px 30px rgb(31 58 150 / 0.14); border-radius: 0 0 18px 18px; max-height: calc(100dvh - var(--head)); overflow-y: auto; overscroll-behavior: contain; }
+  .menu-dim { position: fixed; inset: var(--head) 0 0 0; z-index: 1; background: rgb(31 41 80 / 0.22); pointer-events: none; }
+  .menu-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 2.5rem; align-items: start; padding-block: var(--s-5) 1.75rem; }
+  .panel-all { display: inline-flex; align-items: baseline; gap: var(--s-3); min-height: 2.75rem; font-family: var(--font-display); font-synthesis: none; font-weight: 700; font-size: var(--t-h3); line-height: 1.2; }
+  .panel-all .n { font-family: var(--font-sans); font-weight: 400; font-size: var(--t-small); color: var(--color-mute); }
+  @media (hover: hover) { .panel-all:hover { color: var(--color-blue-deep); } }
+  .ptypes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+  /* One entry: its glyph (or a school's mark), its name and how many are behind it. */
+  .ptype { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; min-height: 3.75rem; padding: var(--s-2) 0.85rem var(--s-2) 0.6rem; background: var(--color-tint); border-radius: var(--radius-panel); font-weight: 600; line-height: 1.2; transition: background-color var(--dur-1) ease-out, transform var(--dur-1) var(--ease-out); }
+  .ptype .n { font-weight: 400; color: var(--color-mute); font-size: var(--t-small); }
+  .ptype:active { background: var(--color-tint-2); transform: scale(0.98); transition: none; }
+  .ptype[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--color-blue); }
+  @media (hover: hover) { .ptype:hover { background: var(--color-tint-2); } }
+  /* The featured column: the school you chose with its kit progress, or the way to choose one. */
+  .menu-feature { display: grid; gap: 0.6rem; align-content: start; border-radius: var(--radius-panel); background: var(--color-tint); padding: var(--s-4); }
+  .menu-label { font-size: var(--t-small); line-height: 1.4; color: var(--color-mute); }
+  @keyframes menu-drop { from { opacity: 0; transform: translateY(-8px); } }
+  .menu-drop { animation: menu-drop 200ms var(--ease-out); }
 
-  /* ---- Filters (v10): a line of buttons on desktop, a sheet on phones; the filters in use as tags ---- */
-  .tool-btn { @apply inline-flex min-h-11 items-center gap-2 rounded-ctl bg-white px-3.5 font-medium; border: 2px solid var(--color-blue); transition: background-color var(--dur-1) ease-out; }
-  .tool-btn[data-on="true"], .tool-btn[aria-expanded="true"], .tool-btn:active { background: var(--color-tint); transition: none; }
-  @media (hover: hover) { .tool-btn:hover { background: var(--color-tint); } }
-  .pop { position: absolute; left: 0; top: 100%; z-index: 20; margin-top: 0.375rem; width: 18rem; max-height: min(65dvh, 30rem); overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 0.875rem 0.75rem; background: #ffffff; border: 2px solid var(--color-ink); border-radius: var(--radius-ctl); }
+  /* ---- A school's mark: a real photo of its crested garment where one is online, else its initials ---- */
+  .mark { position: relative; display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: var(--radius-s); width: 2.75rem; height: 2.75rem; font-family: var(--font-display); font-synthesis: none; font-weight: 800; font-size: 1rem; line-height: 1; letter-spacing: 0.01em; color: #ffffff; box-shadow: inset 0 0 0 1px rgb(31 58 150 / 0.14); }
+  .mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* In store only: an outlined mark in the school's colour, so filled and outlined mean two different things. */
+  .mark[data-instore="true"] { background: #ffffff !important; color: var(--mark, var(--color-ink)); box-shadow: inset 0 0 0 2px var(--mark, var(--color-line)); }
+  .mark-sm { width: 2.25rem; height: 2.25rem; font-size: 0.8125rem; }
+  .mark-lg { width: 3.5rem; height: 3.5rem; border-radius: var(--radius-ctl); font-size: 1.125rem; }
+  .mark-xl { width: 4rem; height: 4rem; border-radius: var(--radius-panel); font-size: 1.375rem; }
+  @media (min-width: 1024px) { .mark-xl { width: 5.25rem; height: 5.25rem; font-size: 1.625rem; } }
+
+  /* ---- Kit progress: one segment per essential. Yellow never stands alone: each segment keeps a dark outline and
+     the count is also written in words (WCAG 1.4.1, 1.4.11). ---- */
+  .progress { display: flex; gap: 5px; }
+  .progress i { flex: 1; height: 10px; border-radius: 99px; background: var(--color-tint-2); outline: 1.5px solid var(--color-blue-deep); outline-offset: -1.5px; position: relative; overflow: hidden; }
+  .on-tint .progress i { background: #ffffff; }
+  .progress i[data-on="true"] { outline-color: var(--color-ink); }
+  .progress i::after { content: ""; position: absolute; inset: 0; background: var(--color-sun); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-2) var(--ease-out); }
+  .progress i[data-on="true"]::after { transform: none; }
+  .progress-text { font-weight: 600; font-size: 0.9375rem; line-height: 1.4; }
+
+  /* ---- Home: the school picker ---- */
+  .hero { background: var(--color-tint); padding-block: var(--s-5); }
+  .hero-grid { display: grid; gap: var(--s-5); }
+  /* The saved school's card. Its room is held from the first paint where a school is remembered on this device
+     (index.html sets data-school), so nothing moves when the card is drawn. */
+  .saved-slot { margin-top: var(--s-4); }
+  .saved-slot:empty { display: none; }
+  html[data-school] .saved-slot:empty { display: block; min-height: 13.25rem; }
+  .saved { display: flex; flex-direction: column; gap: 0.65rem; min-height: 13.25rem; background: #ffffff; border-radius: var(--radius-panel); box-shadow: var(--lift); padding: var(--pad); }
+  .saved-top { display: flex; gap: 0.85rem; align-items: center; }
+  .saved .btn { width: 100%; margin-top: auto; }
+  .schools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+  .school { display: flex; align-items: center; gap: var(--s-2); min-height: 4rem; height: 100%; padding: var(--s-2); background: #ffffff; border-radius: var(--radius-ctl); transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) ease-out, background-color var(--dur-1) ease-out; }
+  .on-white .school { background: var(--color-tint); }
+  .school:active { transform: scale(0.97); transition: none; }
+  .school[data-chosen="true"] { box-shadow: inset 0 0 0 2px var(--color-blue); }
+  .school .name { display: block; overflow-wrap: anywhere; }
+  .school .t-small { display: block; font-size: 0.8125rem; color: var(--color-mute); }
+  .school .mark { width: 2.5rem; height: 2.5rem; }
+  @media (max-width: 22.5em) { .school { flex-direction: column; align-items: flex-start; } }
+  @media (min-width: 640px) { .schools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; } .school { min-height: 4.5rem; padding: 0.6rem 0.8rem; gap: 0.7rem; } .school .mark { width: 2.75rem; height: 2.75rem; } }
+  @media (hover: hover) {
+    .school:hover { box-shadow: var(--lift); transform: translateY(-2px); }
+    .school[data-chosen="true"]:hover { box-shadow: inset 0 0 0 2px var(--color-blue), var(--lift); }
+    .on-white .school:hover { background: var(--color-tint-2); box-shadow: none; }
+  }
+
+  /* ---- The shop's facts in one strip: hours, address, delivery, returns ---- */
+  .trust { border-bottom: 1px solid var(--color-line); }
+  .trust[data-top="true"] { border-top: 1px solid var(--color-line); border-bottom: 0; }
+  .trust-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-3); padding-block: 1.1rem; }
+  .fact { display: flex; gap: 0.55rem; align-items: flex-start; min-width: 0; }
+  .fact .ico { color: var(--color-blue-deep); margin-top: 0.1rem; }
+  .fact strong { display: block; font-weight: 600; line-height: 1.3; }
+  .fact span { display: block; font-size: var(--t-small); line-height: 1.35; color: var(--color-mute); }
+  @media (min-width: 640px) { .trust-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) { .trust-grid { padding-block: 1.35rem; gap: var(--s-6); } }
+
+  /* ---- Blocks of a page, and item types as big tiles ---- */
+  .band { padding-block: var(--block); }
+  .band-tint { background: var(--color-tint); }
+  .sub { color: var(--color-mute); margin-top: 0.35rem; max-width: 34rem; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: var(--s-4); }
+  .tile { display: grid; align-content: start; height: 100%; min-height: 7.375rem; padding: var(--s-3) 0.85rem; background: var(--color-tint); border-radius: var(--radius-panel); transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1) ease-out; }
+  .tile .glyph-box { width: 3.25rem; height: 3.25rem; margin-bottom: 0.55rem; }
+  .tile .t-small { color: var(--color-mute); }
+  .tile:active { transform: scale(0.97); background: var(--color-tint-2); transition: none; }
+  @media (hover: hover) { .tile:hover { background: var(--color-tint-2); transform: translateY(-2px); } }
+  @media (min-width: 640px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) {
+    .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-3); }
+    .tile { min-height: 9.25rem; padding: 0.9rem var(--s-4); }
+    .tile .glyph-box { width: 3.75rem; height: 3.75rem; margin-bottom: 0.9rem; }
+    .tile .glyph { width: 2.75rem; height: 2.75rem; }
+  }
+
+  /* The starter kit on Home, and the one scene picture beside it when the shop has sent one. */
+  .kit-scene { display: grid; gap: var(--s-5); }
+  .starter { background: #ffffff; border-radius: var(--radius-panel); box-shadow: var(--lift); padding: var(--pad); max-width: 38rem; }
+  .klist { margin-top: var(--s-3); }
+  .krow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; padding-block: var(--s-2); border-top: 1px solid var(--color-line); }
+  .krow-name { font-weight: 500; line-height: 1.3; }
+  .ktotal { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); padding-block: 0.8rem; border-top: 2px solid var(--color-blue); font-weight: 600; }
+  .ktotal .num { font-size: 1.25rem; }
+  .starter .btn { width: 100%; }
+  .scene { margin: 0; border-radius: var(--radius-panel); overflow: hidden; background: var(--color-tint-2); }
+  .scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* With no scene picture the kit uses the width: what it is and its button on the left, its items on the right. */
+  @media (min-width: 1024px) { .kit-scene[data-scene="false"] .starter[data-kit="true"] { max-width: none; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--s-7); align-items: center; } .kit-scene[data-scene="false"] .klist { margin-top: 0; } .kit-scene[data-scene="false"] .klist > li:first-child { border-top: 0; } }
+  @media (min-width: 640px) { .kit-scene[data-scene="true"] { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: stretch; } .kit-scene[data-scene="true"] .starter { max-width: none; } }
+
+  /* ---- The head of every other page: a tinted band with the way back, the title and one line ---- */
+  .page-head { background: var(--color-tint); }
+  .page-head > .wrap { padding-top: var(--s-1); padding-bottom: var(--s-5); }
+  @media (min-width: 1024px) { .page-head > .wrap { padding-top: var(--s-2); padding-bottom: var(--s-6); } }
+  .page-head[data-slim="true"] > .wrap { padding-block: 0; }
+  .crumb { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-2); min-height: 2.75rem; font-size: var(--t-small); line-height: 1.4; color: var(--color-mute); }
+  .crumb .tap { min-width: 2.75rem; }
+  .section-h { @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1; }
+
+  /* A surface on the page: a block of facts, a note. Tint on white; white where the ground is tint. */
+  .panel { background: var(--color-tint); border-radius: var(--radius-panel); }
+  .panel-pad { padding: var(--pad); }
+  .panel-white { background: #ffffff; box-shadow: inset 0 0 0 1px var(--color-line); }
+
+  /* ---- Sheets: the phone menu, the basket, the filters, the size guide ---- */
+  .backdrop { touch-action: none; background: rgb(31 41 80 / 0.42); }
+  .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .sheet-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-2); }
+  .sheet-top h2 { font-size: var(--t-h2); }
+  /* From the foot of a phone, with a grip: the menu. */
+  .sheet-up { position: absolute; inset-inline: 0; bottom: 0; height: min(88dvh, 46rem); display: flex; flex-direction: column; background: #ffffff; border-radius: 18px 18px 0 0; box-shadow: var(--lift); animation: rise-in 260ms var(--ease-out); }
+  .sheet-up .sheet-top::before { content: ""; position: absolute; top: 7px; left: 50%; width: 2.5rem; height: 4px; margin-left: -1.25rem; border-radius: 4px; background: var(--color-line); }
+  .sheet-up .sheet-top { padding-top: 1.1rem; }
+  .sheet-school { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; min-height: 4rem; padding: var(--s-2) var(--s-3); background: var(--color-tint); border-radius: var(--radius-panel); margin-bottom: var(--s-2); }
+  .sheet-school:active { background: var(--color-tint-2); }
+  .sheet-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; width: 100%; min-height: 3.375rem; padding: 0 var(--s-1); border-bottom: 1px solid var(--color-line); text-align: left; font-weight: 600; font-size: 1.0625rem; line-height: 1.3; }
+  .sheet-row .ico { color: var(--color-blue-deep); }
+  .sheet-row:active { background: var(--color-tint); }
+  .sheet-row:focus-visible, .fold:focus-visible { outline-offset: -3px; }
+  /* A line that opens or folds what is under it (the phone menu, the phone filter sheet). */
+  .fold { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s-3); align-items: center; width: 100%; min-height: 3.5rem; padding: var(--s-1); text-align: left; font-weight: 600; }
+  .fold-top { font-family: var(--font-display); font-synthesis: none; font-weight: 700; font-size: var(--t-h3); line-height: 1.2; }
+  .fold .n { font-family: var(--font-sans); font-weight: 400; font-size: var(--t-small); line-height: 1; color: var(--color-mute); }
+  .fold:active { background: var(--color-tint); }
+  .fold[aria-current="true"] { box-shadow: inset 0 -2px 0 var(--color-blue); }
+  .fold-line { border-bottom: 1px solid var(--color-line); }
+  .pm { width: 1.75rem; height: 1.75rem; border-radius: 9px; background: var(--color-tint); position: relative; flex: none; }
+  .pm::before, .pm::after { content: ""; position: absolute; left: 8px; right: 8px; top: 13px; height: 2px; background: var(--color-navy); border-radius: 2px; transition: transform var(--dur-2) var(--ease-out); }
+  .pm::after { transform: rotate(90deg); }
+  [aria-expanded="true"] > .pm::after { transform: none; }
+  .fold-body { padding-block: var(--s-3); border-bottom: 1px solid var(--color-line); }
+  .stiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+  .stile { display: flex; align-items: center; gap: 0.55rem; min-height: 3.25rem; padding: 0.35rem 0.6rem; background: var(--color-tint); border-radius: var(--radius-ctl); font-weight: 600; line-height: 1.2; }
+  .stile .glyph-box { width: 2.25rem; height: 2.25rem; background: none; }
+  .stile:active { background: var(--color-tint-2); }
+  .stile[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--color-blue); }
+  @media (max-width: 22.4em) { .stiles { grid-template-columns: minmax(0, 1fr); } }
+  @keyframes fold-in { from { opacity: 0; transform: translateY(-6px); } }
+  .fold-in { animation: fold-in var(--dur-2) var(--ease-out); }
+
+  /* ---- Quick chips: the garment types of the list in view, one tap each ---- */
+  .chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 0.85rem; border-radius: 99px; background: var(--color-tint); color: var(--color-navy); font-weight: 600; line-height: 1.2; transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1) ease-out; }
+  .chip .n { font-weight: 400; font-variant-numeric: lining-nums tabular-nums; }
+  .chip:active { transform: scale(0.95); transition: none; }
+  @media (hover: hover) { .chip:hover { background: var(--color-tint-2); } .chip[aria-pressed="true"]:hover { background: var(--color-blue-deep); } }
+  .chip[aria-pressed="true"] { background: var(--color-blue); color: #ffffff; }
+  .chip[aria-pressed="true"] .glyph { stroke: #ffffff; }
+  .chip[aria-pressed="true"] .glyph .y { fill: none; }
+  .chip-all { padding-inline: 1.1rem; }
+  /* A listing has up to ten types: on a phone they run in one line that scrolls sideways (the next chip is cut by
+     the edge, which is the cue), so the first product stays near the top. From 640px they wrap. */
+  @media (max-width: 639.98px) { .chips[data-line="true"] { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: calc(-1 * var(--gutter-l)) calc(-1 * var(--gutter-r)); padding: var(--s-1) var(--gutter-r) var(--s-1) var(--gutter-l); scroll-padding-inline: var(--gutter-l); } .chips[data-line="true"]::-webkit-scrollbar { display: none; } .chips[data-line="true"] .chip { flex: none; } }
+  @media (forced-colors: active) { .chip[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+
+  /* ---- Filters: a line of buttons on desktop, a sheet on phones; the filters in use as tags ---- */
+  .tool-btn { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 2.75rem; padding: 0 0.875rem; border-radius: var(--radius-ctl); background: #ffffff; box-shadow: inset 0 0 0 1.5px var(--color-line); font-weight: 600; line-height: 1.2; transition: background-color var(--dur-1) ease-out, box-shadow var(--dur-1) ease-out; }
+  .tool-btn[data-on="true"], .tool-btn[aria-expanded="true"] { background: var(--color-tint); box-shadow: inset 0 0 0 2px var(--color-blue); }
+  .tool-btn:active { background: var(--color-tint); transition: none; }
+  @media (hover: hover) { .tool-btn:hover { box-shadow: inset 0 0 0 2px var(--color-blue); } }
+  .pop { position: absolute; left: 0; top: 100%; z-index: 20; margin-top: 0.375rem; width: 18rem; max-height: min(65dvh, 30rem); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-2) 0.875rem var(--s-3); background: #ffffff; border-radius: var(--radius-panel); box-shadow: var(--lift), 0 0 0 1px var(--color-line); }
   .pop-wide { width: min(36rem, calc(100vw - 3rem)); }
   .checks > li + li { border-top: 1px solid var(--color-line); }
   .check { @apply flex min-h-11 cursor-pointer items-center gap-3 py-1; }
-  .check input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--color-blue-deep); }
-  .check input:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
-  .keys-sm { grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); }
-  .keys-sm .key { min-height: 2.75rem; }
-  .tag { @apply inline-flex min-h-11 items-center gap-2 rounded-ctl bg-tint px-3 font-medium; border: 2px solid var(--color-blue); }
-  .tag:active { background: #dfe6fb; }
-  @media (hover: hover) { .tag:hover { background: #dfe6fb; } }
+  .check input { width: 1.375rem; height: 1.375rem; flex: none; accent-color: var(--color-blue); }
+  .check input:focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+  .tag { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 2.75rem; padding: 0 0.875rem; border-radius: 99px; background: var(--color-tint); box-shadow: inset 0 0 0 1.5px var(--color-blue); color: var(--color-navy); font-weight: 600; line-height: 1.2; }
+  .tag:active { background: var(--color-tint-2); }
+  @media (hover: hover) { .tag:hover { background: var(--color-tint-2); } }
   .sort { @apply flex min-w-0 items-center gap-2; }
-  .sort select { @apply min-h-11 rounded-ctl bg-white pl-3 pr-2; border: 2px solid var(--color-blue); font-size: 1rem; min-width: 0; max-width: 13.5rem; }
-  .sort select:focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
+  .sort select { min-height: 2.75rem; min-width: 0; max-width: 13.5rem; padding: 0 var(--s-2) 0 var(--s-3); border-radius: var(--radius-ctl); background: #ffffff; box-shadow: inset 0 0 0 1.5px var(--color-line); font-weight: 500; }
+  .count-line { color: var(--color-mute); font-size: 0.9375rem; }
 
-  /* A school's mark: a real photo of its crested garment where one is online, else its initials. */
-  .mark { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; width: 3rem; height: 3rem; font-family: var(--font-display); font-weight: 600; font-size: 1rem; line-height: 1; color: #ffffff; }
-  .mark img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .mark[data-instore="true"] { background: #ffffff !important; color: var(--color-ink); border: 2px solid var(--color-line); }
-  .mark-sm { width: 2.25rem; height: 2.25rem; font-size: 0.8125rem; }
-  .mark-lg { width: 4.5rem; height: 4.5rem; font-size: 1.25rem; }
-
-  /* ---- Ruled tables: schools, products, sizes ---- */
-  .sheet { border-top: 2px solid var(--color-blue); }
-  .sheet > li, .sheet > .line { border-bottom: 1px solid var(--color-line); }
-  .sheet-head { @apply flex items-end justify-between gap-4 py-2 font-medium text-mute; font-size: var(--t-small); line-height: 1.45; border-bottom: 2px solid var(--color-blue); }
-  .sheet-head + .sheet, .sheet-head + .sizes { border-top: 0; }
-  a.line:active, .line-link:active { background: var(--color-tint); }
-  @media (hover: hover) { a.line:hover, .line-link:hover { background: var(--color-tint); } }
-
-  .school-line { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; column-gap: 0.875rem; padding: 0.5rem 0.5rem 0.5rem 0; min-height: 4rem; }
-  @media (min-width: 640px) { .school-line { grid-template-columns: 3rem minmax(0, 1.6fr) minmax(0, 1fr) 8.5rem; } }
-
-  .thumb { display: flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; flex: none; border-radius: 4px; background: #ffffff; overflow: hidden; }
-  .thumb img { width: 100%; height: 100%; object-fit: contain; }
-  .thumb[data-drawn="true"] { background: var(--color-tint); color: var(--color-blue-deep); }
-  .item-line { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; column-gap: 0.875rem; padding: 0.5rem 0; min-height: 5rem; }
-  @media (min-width: 640px) { .item-line { grid-template-columns: 4rem minmax(0, 1fr) 8.5rem 6rem; } }
-  /* A long listing (every garment type on one page): lines that are off screen are not laid out or painted until
-     they come near. The clip margin leaves room for a focus ring at the edge of a line. */
-  .long-list .sheet > li { content-visibility: auto; contain-intrinsic-size: auto 5.0625rem; overflow-clip-margin: 0.5rem; }
-  html.restoring .long-list .sheet > li { content-visibility: visible; }
-  .group-head { position: sticky; top: var(--head); z-index: 10; display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.625rem 0; background: #ffffff; border-bottom: 2px solid var(--color-blue); }
-
-  /* Size and quantity. One line per size; a line with a quantity takes the tint. */
-  .sizes { border-top: 1px solid var(--color-line); }
-  .order { container-type: inline-size; }
-  @container (min-width: 30rem) { .sizes[data-cols="2"] { column-count: 2; column-gap: 2rem; } }
+  /* ---- Lists of product rows: one blue rule on top, a line under each row ---- */
+  .rows { border-top: 2px solid var(--color-blue); }
+  .rows > li { border-bottom: 1px solid var(--color-line); }
+  /* The picture at the start of a row: the shop's own photo on white, or the garment drawn. */
+  .thumb { display: grid; place-items: center; width: 4rem; height: 4rem; flex: none; border-radius: var(--radius-s); background: #ffffff; overflow: hidden; box-shadow: inset 0 0 0 1px var(--color-line); }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+  .thumb[data-drawn="true"] { background: var(--color-tint); box-shadow: none; }
+  .thumb-sm { width: 3.5rem; height: 3.5rem; }
+  .item-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-3); padding-block: 0.65rem; min-height: 5.25rem; }
+  @media (max-width: 22.4em) { .item-line { column-gap: 0.55rem; } .thumb { width: 3.25rem; height: 3.25rem; } }
   /* The name is the way into the product page: its hit area is the whole text cell, never less than 44px tall. */
   .row-text { position: relative; }
   .row-link { display: inline-block; min-width: 2.75rem; padding-block: 0.75rem; margin-block: -0.75rem; }
-  .row-link::after { content: ""; position: absolute; inset: -0.75rem 0; }
-  .size-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; padding: 0.25rem 0.25rem 0.25rem 0.625rem; border-bottom: 1px solid var(--color-line); break-inside: avoid; }
-  .size-line[data-on="true"] { background: var(--color-tint); }
-  .qty { display: inline-grid; grid-template-columns: 2.75rem 2.5rem 2.75rem; align-items: stretch; height: 3rem; border: 2px solid var(--color-blue); border-radius: var(--radius-ctl); background: #ffffff; overflow: hidden; }
-  .qty button { font-size: 1.25rem; line-height: 1; color: var(--color-blue-deep); }
-  .qty button:active:not(:disabled, [aria-disabled="true"]) { background: var(--color-tint); }
-  @media (hover: hover) { .qty button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-tint); } }
-  .qty button:disabled, .qty button[aria-disabled="true"] { color: #9aa3bd; cursor: not-allowed; }
-  .qty button:focus-visible { outline-offset: -3px; }
-  .qty output { display: flex; align-items: center; justify-content: center; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .qty[data-off="true"] { border-color: var(--color-line); }
+  .row-link::after { content: ""; position: absolute; inset: -0.5rem 0; }
+  .row-name { font-weight: 600; line-height: 1.3; }
+  .row-name:active { color: var(--color-blue-deep); text-decoration: underline; }
+  @media (hover: hover) { .row-text:hover .row-name { color: var(--color-blue-deep); text-decoration: underline; text-underline-offset: 0.18em; } }
+  .price { font-family: var(--font-sans); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; line-height: 1.3; }
+  .btn-add { min-height: 2.75rem; min-width: 4.75rem; padding-inline: 0.8rem; justify-self: end; gap: 0.3rem; }
+  .btn-add .ico { transition: transform var(--dur-2) var(--ease-out); }
+  .btn-add[aria-expanded="true"] { background: var(--color-blue); color: #ffffff; }
+  .btn-add[aria-expanded="true"] .ico { transform: rotate(180deg); }
+  .row-sizes { background: var(--color-tint); border-radius: var(--radius-panel); padding: var(--s-1) 0.85rem 0.85rem; margin-bottom: 0.85rem; animation: fold-in var(--dur-2) var(--ease-out); }
+  /* A long listing: lines that are off screen are not laid out or painted until they come near. The clip margin
+     leaves room for a focus ring at the edge of a line. */
+  .long-list .rows > li { content-visibility: auto; contain-intrinsic-size: auto 5.3125rem; overflow-clip-margin: 0.5rem; }
+  html.restoring .long-list .rows > li { content-visibility: visible; }
+  .group-head { position: sticky; top: var(--head); z-index: 10; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) 0 0.625rem; background: #ffffff; }
+  .group-head .glyph-box { width: 2.25rem; height: 2.25rem; background: var(--color-tint); }
+  .group-head .glyph { width: 1.625rem; height: 1.625rem; }
+  .group-n { margin-left: auto; flex: none; font-size: var(--t-small); line-height: 1.4; color: var(--color-mute); font-variant-numeric: lining-nums tabular-nums; }
 
-  /* One size for the whole essentials list: keys, pressed is blue. */
-  .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.5rem; }
-  .key { @apply inline-flex min-h-12 items-center justify-center rounded-ctl bg-white px-2 font-medium; border: 2px solid var(--color-line); transition: background-color var(--dur-1) ease-out, border-color var(--dur-1) ease-out; }
-  .key:active { border-color: var(--color-blue); background: var(--color-tint); transition: none; }
-  @media (hover: hover) { .key:hover { border-color: var(--color-blue); } }
-  .key[aria-pressed="true"] { background: var(--color-blue-deep); border-color: var(--color-blue-deep); color: #ffffff; }
-  /* Windows high contrast: the pressed key takes the system's own selected colours, not just a different border. */
-  @media (forced-colors: active) { .key[aria-pressed="true"] { background: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; } }
-
+  /* ---- Size and quantity: one line per size; a line with a quantity takes the tint and a yellow edge ---- */
+  .order { container-type: inline-size; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 2.75rem; font-weight: 500; font-size: var(--t-small); line-height: 1.4; color: var(--color-mute); }
+  .sizes { border-radius: var(--radius-ctl); background: #ffffff; overflow: hidden; box-shadow: inset 0 0 0 1px var(--color-line); }
+  @container (min-width: 30rem) { .sizes[data-cols="2"] { column-count: 2; column-gap: 0; column-rule: 1px solid var(--color-line); } }
+  .size-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 3.5rem; padding: 0.3rem 0.4rem 0.3rem 0.85rem; border-bottom: 1px solid var(--color-line); break-inside: avoid; margin-bottom: -1px; transition: background-color var(--dur-1) ease-out; }
+  .size-line[data-on="true"] { background: var(--color-tint); box-shadow: inset 4px 0 0 var(--color-sun), inset 5px 0 0 var(--color-ink); }
+  .qty { display: inline-grid; grid-template-columns: 2.75rem 2.25rem 2.75rem; align-items: center; text-align: center; }
+  .qty button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--radius-ctl); background: var(--color-tint); color: var(--color-navy); transition: transform var(--dur-1) var(--ease-out); }
+  .size-line[data-on="true"] .qty button { background: #ffffff; }
+  .qty button:active:not(:disabled, [aria-disabled="true"]) { background: var(--color-tint-2); transform: scale(0.93); transition: none; }
+  @media (hover: hover) { .qty button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--color-tint-2); } }
+  .qty button:disabled, .qty button[aria-disabled="true"] { color: #7f89a8; background: var(--color-wash); cursor: not-allowed; }
+  .qty output { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
   /* The total and the button stay in reach while the table is on screen. */
-  .order-foot { position: sticky; bottom: var(--tabbar); z-index: 5; background: #ffffff; padding: 0.75rem 0; border-top: 2px solid var(--color-blue); margin-top: -1px; }
-  .order-foot[data-plain="true"] { position: static; border-top: 0; }
+  .order-foot { position: sticky; bottom: var(--tabbar); z-index: 5; background: #ffffff; padding: var(--s-3) 0; margin-top: var(--s-1); }
+  .order-foot[data-plain="true"] { position: static; background: none; padding-bottom: 0; }
+  .msg { background: #ffffff; border-left: 4px solid var(--color-blue); border-radius: var(--radius-s); padding: 0.6rem var(--s-3); font-weight: 500; box-shadow: inset 0 0 0 1px var(--color-line); }
   /* An item that cannot be ordered here (priced in the shop, or out of stock online): its sizes and who to call. */
-  .order-note { border-top: 2px solid var(--color-blue); border-bottom: 1px solid var(--color-line); padding: 0.875rem 0; max-width: 60ch; }
+  .order-note { border-radius: var(--radius-panel); background: var(--color-tint); padding: 0.875rem 1rem; max-width: 34rem; }
+  .row-sizes .order-note { background: #ffffff; margin-top: var(--s-3); }
+
+  /* ---- A school's page: its head, the kit, the list ---- */
+  .shead { display: flex; gap: 0.9rem; align-items: center; padding-bottom: var(--s-4); }
+  .sgrid { display: grid; gap: 1.75rem; padding-bottom: var(--block); }
+  .slist { min-width: 0; }
+  .kit { display: grid; gap: 0.8rem; align-content: start; min-width: 0; background: var(--color-tint); border-radius: var(--radius-panel); padding: var(--pad); }
+  .kit-head { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); align-items: baseline; justify-content: space-between; }
+  .kit-sizes { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .kit-sizes legend { padding: 0; font-weight: 600; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); justify-content: space-between; width: 100%; align-items: center; }
+  /* One size for the whole kit: keys, pressed is blue. */
+  .keys { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .key { display: inline-grid; place-items: center; min-width: 4.5rem; min-height: 2.875rem; padding: 0 0.9rem; background: #ffffff; border-radius: var(--radius-ctl); box-shadow: inset 0 0 0 1.5px var(--color-line); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-1) ease-out; }
+  .key:active { transform: scale(0.95); transition: none; }
+  @media (hover: hover) { .key:hover { box-shadow: inset 0 0 0 2px var(--color-blue); } }
+  .key[aria-pressed="true"] { background: var(--color-blue); color: #ffffff; box-shadow: none; }
+  .keys[data-nudge="true"] .key { box-shadow: inset 0 0 0 2px var(--color-blue); }
+  .keys-sm { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); }
+  .keys-sm .key { min-width: 0; min-height: 2.75rem; padding-inline: var(--s-2); }
+  /* Windows high contrast: the pressed key takes the system's own selected colours, not just a different border. */
+  @media (forced-colors: active) { .key[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+  /* The checklist: tick what you need. A ticked box is yellow with a dark outline and a tick. */
+  .kchecks { background: #ffffff; border-radius: var(--radius-ctl); overflow: hidden; }
+  .kchecks > li + li { border-top: 1px solid var(--color-line); }
+  .kcheck { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 0.65rem; align-items: center; min-height: 4.5rem; padding: var(--s-2) 0.7rem; cursor: pointer; }
+  .kcheck input { position: absolute; opacity: 0; width: 2.75rem; height: 2.75rem; left: 0.2rem; top: 50%; margin: -1.375rem 0 0; cursor: pointer; }
+  .box { width: 1.75rem; height: 1.75rem; border-radius: 9px; box-shadow: inset 0 0 0 2px var(--color-blue); display: grid; place-items: center; color: transparent; background: #ffffff; transition: background-color var(--dur-1) ease-out; }
+  .box .ico { stroke-width: 2.6; }
+  @keyframes pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } }
+  .kcheck input:checked ~ .box { background: var(--color-sun); color: var(--color-ink); box-shadow: inset 0 0 0 2px var(--color-ink); animation: pop 200ms var(--ease-out); }
+  .kcheck input:focus-visible ~ .box { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+  .kcheck input:not(:checked) ~ .thumb { opacity: 0.55; }
+  .kcheck-name { display: block; font-weight: 500; line-height: 1.3; }
+  .kcheck-state { display: block; font-size: var(--t-small); line-height: 1.4; color: var(--color-mute); }
+  .kcheck-state[data-in="true"] { color: var(--color-navy); font-weight: 600; }
+  .kit-foot { display: grid; gap: 0.6rem; }
+  .kit-foot .ktotal { padding-bottom: 0; }
+  .kit-foot .btn { width: 100%; }
+  @media (max-width: 22.4em) { .kcheck { grid-template-columns: auto auto minmax(0, 1fr); } .kcheck .price { grid-column: 3; } }
+  @media (min-width: 1024px) {
+    .shead { padding-block: var(--s-1) 1.75rem; gap: 1.25rem; }
+    .sgrid { grid-template-columns: minmax(0, 1fr) 25.5rem; gap: var(--s-7); align-items: start; }
+    .slist { grid-column: 1; grid-row: 1; max-width: 47.5rem; }
+    .kit { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--head) + 1rem); max-height: calc(100dvh - var(--head) - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+  }
+  /* Phones: the kit's total and button, fixed above the tab bar once the kit's own button has scrolled away. */
+  .sticky-total { position: fixed; inset-inline: 0; bottom: var(--tabbar); z-index: 29; display: flex; gap: var(--s-3); align-items: center; justify-content: space-between; background: #ffffff; border-top: 1px solid var(--color-line); box-shadow: 0 -6px 18px rgb(31 58 150 / 0.08); padding: var(--s-2) var(--gutter-r) var(--s-2) var(--gutter-l); animation: rise-bar var(--dur-2) var(--ease-out); }
+  .sticky-total p { line-height: 1.2; min-width: 0; }
+  .sticky-total .t-small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-mute); }
+  .sticky-total .num { font-weight: 600; font-size: 1.125rem; }
+  .sticky-total .btn { min-height: 2.75rem; padding-inline: var(--s-4); flex: none; }
+  @keyframes rise-bar { from { transform: translateY(100%); } }
+  @media (min-width: 1024px) { .sticky-total { display: none; } }
+  /* One yellow button at a time: while a row's size table is open, the kit's bar stands down. */
+  body:has(.row-sizes) .sticky-total[data-kit="true"] { display: none; }
 
   /* Facts as term and meaning, ruled. */
-  .facts > div { display: grid; gap: 0.125rem 1rem; padding: 0.625rem 0; border-bottom: 1px solid var(--color-line); }
+  .facts { border-top: 2px solid var(--color-blue); }
+  .facts > div { display: grid; gap: 0.125rem var(--s-4); padding: var(--s-3) 0; border-bottom: 1px solid var(--color-line); }
   @media (min-width: 640px) { .facts > div { grid-template-columns: 9rem minmax(0, 1fr); } }
   .facts dt { font-weight: 600; }
+  .tbl { border-top: 2px solid var(--color-blue); }
 
-  /* ---- Phones: Schools, Plain basics, Basket ---- */
-  .tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--tabbar); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: #ffffff; border-top: 2px solid var(--color-blue); transition: transform var(--dur-1) ease-out; }
+  /* ---- Phones: Schools, Shop, Basket ---- */
+  .tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr); height: var(--tabbar); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: #ffffff; border-top: 1px solid var(--color-line); transition: transform var(--dur-1) ease-out; }
+  .tabbar > * { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; font-weight: 600; font-size: 0.875rem; line-height: 1.2; letter-spacing: 0.005em; color: var(--color-mute); }
   .tabbar > *:active { background: var(--color-tint); }
   /* While the school field has the keyboard up, the bar steps out of the way of the list. */
-  body:has(.field input:focus) .tabbar { transform: translateY(100%); }
-  .tabbar > * { display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-family: var(--font-display); font-weight: 500; font-size: var(--t-btn); }
-  .tabbar > [aria-current="page"] { background: var(--color-tint); font-weight: 600; }
-  .tabbar > * + * { border-left: 1px solid var(--color-line); }
+  body:has(.field input:focus) .tabbar, body:has(.field input:focus) .sticky-total { transform: translateY(200%); }
+  .tabbar > [aria-current="page"], .tabbar > [aria-expanded="true"] { color: var(--color-navy); }
+  .tabbar > [aria-current="page"]::before { content: ""; position: absolute; top: 0; width: 2.5rem; height: 3px; border-radius: 0 0 3px 3px; background: var(--color-blue); }
   .tabbar > :focus-visible { outline-offset: -3px; }
+  .tabbar .count { position: absolute; top: 0.375rem; left: calc(50% + 0.375rem); }
   @media (min-width: 1024px) { .tabbar { display: none; } }
 
   /* Panels that open in answer to a tap */
   @keyframes panel-in { from { opacity: 0; transform: translateY(-4px); } }
   @keyframes drawer-in { from { transform: translateX(100%); } }
   @keyframes sheet-in { from { opacity: 0; } }
+  @keyframes rise-in { from { transform: translateY(100%); } }
   .panel-in { animation: panel-in var(--dur-1) ease-out; }
-  .drawer-in { animation: drawer-in var(--dur-2) var(--ease-out); }
-  .sheet-in { animation: sheet-in var(--dur-1) ease-out; }
-  /* The dimmed page behind a basket or size guide: a tap closes it, a drag does not scroll what is under it. */
-  .backdrop { touch-action: none; }
-  .sheet-scroll { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .drawer-in { animation: drawer-in 260ms var(--ease-out); }
+  .sheet-in { animation: sheet-in var(--dur-2) ease-out; }
+  /* The size guide over a product page: up from the foot of a phone, in the middle of a wider screen. */
+  .guide-box { border-radius: 18px 18px 0 0; box-shadow: var(--lift); animation: rise-in 260ms var(--ease-out); }
+  @media (min-width: 640px) { .guide-box { border-radius: 18px; transform: translate(-50%, -50%); animation: sheet-in var(--dur-1) ease-out; } }
 
-  /* The product picture on a phone: never so tall that the product's name starts below the first screen. */
-  /* The picture takes the photo's own shape (its width and height are on the <img>), so a wide photo has no blank
-     band above and below it. A tall photo is capped by height and keeps its shape. */
+  /* The product picture: in its own frame, in the photo's own shape (its width and height are on the <img>), so a
+     wide photo has no blank band above and below it. A tall photo is capped by height and keeps its shape. */
   .product-pic { display: flex; justify-content: center; }
-  .product-pic img { display: block; width: auto; height: auto; max-width: min(100%, 320px); max-height: min(30rem, 70svh); border-radius: 4px; }
+  .product-pic img { display: block; width: auto; height: auto; max-width: min(100%, 320px); max-height: min(30rem, 70svh); border-radius: var(--radius-panel); box-shadow: 0 0 0 1px var(--color-line); background: #ffffff; }
   @media (max-width: 767.98px) { .product-pic img { max-height: max(10rem, 36svh); } }
   @media (min-width: 768px) { .product-pic { justify-content: flex-start; } }
+  @media (min-width: 1024px) { .product-pic img { max-width: min(100%, 400px); max-height: min(34rem, 70svh); } }
+  .pic-key { width: 2.75rem; height: 2.75rem; overflow: hidden; border-radius: var(--radius-s); background: #ffffff; box-shadow: inset 0 0 0 1.5px var(--color-line); }
+  .pic-key[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--color-blue); }
+  .pic-key img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+
+  /* ---- The footer: white, one blue rule, three short blocks ---- */
+  main:has(.trust[data-top="true"]) + .foot { margin-top: 0; }
+  .foot { border-top: 2px solid var(--color-blue); margin-top: var(--block); padding-block: var(--s-5) calc(var(--s-6) + var(--tabbar)); }
+  .foot .wrap { display: grid; gap: var(--s-2); }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 
   /* A phone on its side (short screen): the bottom bar's keys are 44px, group heads scroll away with the page,
-     and the sticky total and button sit on one line, so the bars never take more than a third of the height. */
+     and the fixed total is slim, so the bars never take more than a third of the height. */
   @media (orientation: landscape) and (max-height: 480px) and (max-width: 1023.98px) {
     .group-head { position: static; }
+    .tabbar > * { grid-auto-flow: column; gap: 0.4rem; }
+    .tabbar .count { position: static; }
     .order-foot { padding: 0.375rem 0; }
     .order-foot .btn { min-height: 2.75rem; padding-block: 0.375rem; }
-    .order-foot[data-kit="true"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 1.25rem; }
-    .order-foot[data-kit="true"] > p:first-child { flex: none; padding-bottom: 0; gap: 0.75rem; }
-    .order-foot[data-kit="true"] > .btn { flex: 1 1 14rem; width: auto; }
-    .order-foot[data-kit="true"] > [role="alert"] { flex: 0 0 100%; margin: 0; }
+    .sticky-total { padding-block: var(--s-1); }
+    .sticky-total .t-small { display: none; }
   }
 }
 
@@ -314,13 +586,6 @@
    bars leave room to read. Outside the layers so it wins over the sticky rule. */
 @media (max-height: 320px) {
   .order-foot { position: static; }
-  html:has(.order-foot) { scroll-padding-bottom: calc(var(--tabbar) + 1rem); }
-}
-
-/* Phones show the "your school" line only once a school is chosen. Where one is remembered on the device
-   (index.html sets data-school before the first paint) the line's height is held from the start, so the page
-   does not drop when the line fills. Outside the layers on purpose: it has to win over the `hidden` utility. */
-@media (max-width: 1023.98px) {
-  html[data-school] .schoolbar[data-empty="true"] { display: block; }
-  html[data-school] .schoolbar[data-empty="true"] > .wrap { height: 2.75rem; min-height: 0; overflow: hidden; visibility: hidden; }
+  .sticky-total { display: none; }
+  html:has(.order-foot), html:has(.sticky-total) { scroll-padding-bottom: calc(var(--tabbar) + 1rem); }
 }

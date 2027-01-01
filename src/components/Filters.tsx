@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { SIZE_GROUPS, SORTS, written, type Facet, type Filters, type Sort } from "../lib/filters";
 import { useLock, useTrap } from "../lib/sheet";
+import { Icon } from "./Glyph";
 
 const items = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 const SIZE_WAITS = "To filter by size, choose one item type first.";
@@ -78,7 +79,7 @@ function Options({ facet, f, idPrefix }: { facet: Facet; f: Filters; idPrefix: s
 
 function SortSelect({ f, id }: { f: Filters; id: string }) {
   return (
-    <div className="sort">
+    <div className="sort lg:ml-auto">
       <label htmlFor={id} className="shrink-0 max-[359px]:sr-only">Sort by</label>
       <select id={id} value={f.sort} onChange={(e) => f.setSort(e.target.value as Sort)}>
         {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -119,7 +120,7 @@ function FilterBar({ f }: { f: Filters }) {
               onClick={() => setOpen(isOpen ? null : facet.key)}
             >
               {facet.name}{facet.chosen.length > 0 && <span className="num">({facet.chosen.length})</span>}
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className={`transition-transform ${isOpen ? "rotate-180" : ""}`}><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
+              <Icon name="down" size={16} className={`transition-transform ${isOpen ? "rotate-180" : ""}`} />
             </button>
             {isOpen && (
               <div id={`fpop-${facet.key}`} className={`pop panel-in ${facet.key === "size" ? "pop-wide" : ""}`} role="group" aria-label={facet.name}>
@@ -145,21 +146,21 @@ function FilterSheet({ f, close }: { f: Filters; close: () => void }) {
   const [shut, setShut] = useState<Record<string, boolean>>(() => Object.fromEntries(f.facets.map((x) => [x.key, x.options.length > 24 && !x.chosen.length])));
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="filter-h">
-      <button type="button" tabIndex={-1} className="backdrop sheet-in absolute inset-0 bg-ink/50" onClick={close} aria-label="Close filters" />
-      <div ref={box} className="drawer-in absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
-        <div className="flex items-center justify-between border-b-2 border-blue px-5 py-3">
+      <button type="button" tabIndex={-1} className="backdrop sheet-in absolute inset-0" onClick={close} aria-label="Close filters" />
+      <div ref={box} className="drawer-in absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white pr-[env(safe-area-inset-right)]">
+        <div className="sheet-top pt-[max(0.75rem,env(safe-area-inset-top))]">
           <h2 id="filter-h">Filter</h2>
-          <button type="button" onClick={close} className="btn btn-line min-h-11 px-4">Close</button>
+          <button type="button" onClick={close} className="icon-btn" aria-label="Close filters"><Icon name="close" /></button>
         </div>
-        <div className="sheet-scroll flex-1 px-5">
+        <div className="sheet-scroll flex-1 px-4">
           {f.facets.map((facet) => {
             const isOpen = !shut[facet.key];
             return (
-              <section key={facet.key} className="border-b border-line py-1">
+              <section key={facet.key} className="border-b border-line">
                 <h3>
                   <button type="button" className="fold fold-top" aria-expanded={isOpen} aria-controls={`fsec-${facet.key}`} onClick={() => setShut((s) => ({ ...s, [facet.key]: isOpen }))}>
-                    <span className="min-w-0 flex-1 text-left">{facet.name}{facet.chosen.length > 0 && <span className="t-small block font-sans font-normal text-mute">{facet.chosen.map((id) => facet.options.find((o) => o.id === id)?.label).join(", ")}</span>}</span>
-                    <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden className={`shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
+                    <span className="min-w-0">{facet.name}{facet.chosen.length > 0 && <span className="t-small block font-sans font-normal text-mute">{facet.chosen.map((id) => facet.options.find((o) => o.id === id)?.label).join(", ")}</span>}</span>
+                    <span /><span className="pm" aria-hidden />
                   </button>
                 </h3>
                 {isOpen && <div id={`fsec-${facet.key}`} className="pb-3"><Options facet={facet} f={f} idPrefix="sheet" /></div>}
@@ -168,9 +169,9 @@ function FilterSheet({ f, close }: { f: Filters; close: () => void }) {
           })}
           {f.sizeWaits && <p className="py-3 text-mute">{SIZE_WAITS}</p>}
         </div>
-        <div className="flex items-center gap-4 border-t-2 border-blue px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="flex items-center gap-4 border-t border-line px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <button type="button" className="link tap shrink-0 aria-disabled:text-mute aria-disabled:no-underline" onClick={() => { if (f.count) f.clear(); }} aria-disabled={!f.count}>Clear all</button>
-          <button type="button" className="btn btn-line flex-1" onClick={close}>Show {items(f.results.length)}</button>
+          <button type="button" className="btn btn-blue flex-1" onClick={close}>Show {items(f.results.length)}</button>
         </div>
       </div>
     </div>
@@ -212,7 +213,7 @@ export function FilterTools({ f, idPrefix = "list" }: { f: Filters; idPrefix?: s
       <div className="flex items-center justify-between gap-3 lg:flex-wrap lg:gap-x-4 lg:gap-y-2">
         {hasFilters && (
           <button type="button" className="tool-btn lg:hidden" onClick={openSheet} aria-haspopup="dialog" aria-expanded={sheetOpen} data-on={f.count > 0}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 6h16M7 12h10M10 18h4" /></svg>
+            <Icon name="filter" size={20} />
             Filter{f.count > 0 && <span className="num">({f.count})</span>}
           </button>
         )}
@@ -224,13 +225,13 @@ export function FilterTools({ f, idPrefix = "list" }: { f: Filters; idPrefix?: s
           {f.applied.map((a, i) => (
             <button key={`${a.key}-${a.id}`} type="button" className="tag" onClick={() => { f.toggle(a.key, a.id); refocus(root.current, i); }} aria-label={`Remove filter: ${a.label}`}>
               {a.label}
-              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" strokeWidth="1.75" /></svg>
+              <Icon name="close" size={16} />
             </button>
           ))}
           <button type="button" className="link tap px-1" onClick={() => { f.clear(); refocus(root.current, 0); }}>Clear all</button>
         </div>
       )}
-      <p className="num mt-3 text-mute" aria-live="polite" aria-atomic="true">
+      <p className="count-line num mt-3" aria-live="polite" aria-atomic="true">
         {f.count > 0 ? `${items(f.results.length)} of ${f.total}` : items(f.total)}
       </p>
       {sheetOpen && hasFilters && <FilterSheet f={f} close={closeSheet} />}
@@ -241,10 +242,10 @@ export function FilterTools({ f, idPrefix = "list" }: { f: Filters; idPrefix?: s
 /** What a filtered list says when nothing is left. */
 export function NoMatch({ f }: { f: Filters }) {
   return (
-    <div className="measure mt-4 border-t-2 border-blue pt-4">
+    <div className="panel panel-pad measure mt-4">
       <p className="font-semibold">No items match these filters.</p>
       <p className="mt-1 text-mute">Remove a filter above, or clear them all to see every item again.</p>
-      <button type="button" className="btn btn-line mt-3" onClick={() => { f.clear(); refocus(document.querySelector<HTMLElement>(".filters"), 0); }}>Clear all filters</button>
+      <button type="button" className="btn btn-blue mt-3" onClick={() => { f.clear(); refocus(document.querySelector<HTMLElement>(".filters"), 0); }}>Clear all filters</button>
     </div>
   );
 }

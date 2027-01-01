@@ -37,8 +37,16 @@ let n = 0;
 for (const r of routes) {
   await page.goto(`http://localhost:${PORT}${BASE}${r}`, { waitUntil: "networkidle" });
   await page.waitForFunction(() => document.querySelector("h1") && !document.body.innerText.includes("Loading"), null, { timeout: 10000 }).catch(() => {});
+  // React takes this page over as it stands (main.tsx). Two text nodes side by side would be read back as one,
+  // so a comment is put between them, as React's own server renderer does.
+  await page.evaluate(() => {
+    const walk = document.createTreeWalker(document.getElementById("root"), NodeFilter.SHOW_TEXT);
+    const pairs = [];
+    while (walk.nextNode()) { const n = walk.currentNode; if (n.nextSibling && n.nextSibling.nodeType === 3) pairs.push(n); }
+    for (const n of pairs) n.after(document.createComment(""));
+  });
   let html = await page.content();
-  html = html.replace("<html", '<html data-prerendered="1"'); // informational only
+  html = html.replace("<html", `<html data-prerendered="${r}"`); // the address this page was written for
   const out = r === "/" ? join(dist, "index.html") : join(dist, r.slice(1), "index.html");
   mkdirSync(join(out, ".."), { recursive: true });
   writeFileSync(out, "<!doctype html>\n" + html.replace(/^<!doctype html>\s*/i, ""));

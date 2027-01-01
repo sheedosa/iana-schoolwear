@@ -6,6 +6,7 @@ import { useSchools } from "../lib/school";
 import { SITE } from "../data/site";
 import { VLink, go as goTo, schoolVT } from "./VLink";
 import { matchSchools as match } from "../lib/school-match";
+import { Icon } from "./Glyph";
 
 const initials = (s: School) => s.short.replace(/[^A-Z]/g, "").slice(0, 2);
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -15,12 +16,12 @@ export const schoolStatus = (s: School) => (inStoreOnly(s) ? "In store only" : `
 
 /** A school's mark. A photo of its crested garment where one is online; otherwise its initials on the school colour.
     Schools that are in store only get an outlined mark, so the filled and the outlined square mean two different things. */
-const MARK_PX = { "": 48, "mark-sm": 36, "mark-lg": 72 } as const;
-export function SchoolMark({ school, size = "", shared = false, eager = false }: { school: School; size?: "" | "mark-sm" | "mark-lg"; shared?: boolean; eager?: boolean }) {
+const MARK_PX = { "": 44, "mark-sm": 36, "mark-lg": 56, "mark-xl": 84 } as const;
+export function SchoolMark({ school, size = "", shared = false, eager = false }: { school: School; size?: keyof typeof MARK_PX; shared?: boolean; eager?: boolean }) {
   const { marks } = useSchools();
   const photo = marks[school.slug];
   return (
-    <span className={`mark ${size}`} data-instore={inStoreOnly(school)} style={{ background: school.colour, ...(shared ? schoolVT(school.slug) : {}) }} aria-hidden>
+    <span className={`mark ${size}`} data-instore={inStoreOnly(school)} style={{ background: school.colour, "--mark": school.colour, ...(shared ? schoolVT(school.slug) : {}) } as React.CSSProperties} aria-hidden>
       {initials(school)}
       {photo && !inStoreOnly(school) && <img {...smallImg(photo, MARK_PX[size])} alt="" loading={eager ? undefined : "lazy"} />}
     </span>
@@ -54,7 +55,7 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
   return (
     <div ref={box} className="relative w-full">
       <div className="field">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" className="shrink-0 text-blue-deep" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+        <Icon name="search" size={22} />
         <input
           id={id}
           value={q}
@@ -68,8 +69,8 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
             if (e.key === "Escape") setOpen(false);
             if (e.key === "Tab") setOpen(false);
           }}
-          aria-label="Type your school"
-          placeholder="Type your school"
+          aria-label="Type your school's name"
+          placeholder="Type your school's name"
           autoComplete="off"
           autoCapitalize="words"
           spellCheck={false}
@@ -87,13 +88,13 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
             {matches.map((s, i) => (
               <li key={s.slug} id={`${id}-option-${s.slug}`} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(s)} className="option">
                 <SchoolMark school={s} size="mark-sm" />
-                <span className="name min-w-0 flex-1 font-medium">{s.name}</span>
+                <span className="name min-w-0 flex-1">{s.name}</span>
                 <span className="t-small shrink-0 text-mute">{inStoreOnly(s) ? "In store only" : s.area}</span>
               </li>
             ))}
           </ul>
-          {matches.length === 0 && <p className="px-3 pt-3 font-medium">No school matches “{q.trim()}”.</p>}
-          <p className="px-3 py-3 text-mute"><NotListed /></p>
+          {matches.length === 0 && <p className="px-2.5 pt-3 font-medium">No school matches “{q.trim()}”.</p>}
+          <p className="options-foot"><NotListed /></p>
         </div>
       )}
       {/* Read out as the list narrows: how many schools are left, or that none match. */}
@@ -102,34 +103,29 @@ export function SchoolSearch({ id = "school-search" }: { id?: string }) {
   );
 }
 
-/** Every school as one line of a table: mark, name, area, what is online. The whole line opens the school. */
-export function SchoolTable({ query = "" }: { query?: string }) {
+/** Every school as a tile: mark, name, what is online. The whole tile opens the school. The school chosen on this
+    device is outlined and says so in place of its status, in the same place, so remembering a school moves nothing. */
+export function SchoolTable({ query = "", ground = "tint" }: { query?: string; ground?: "tint" | "white" }) {
   const { schools, chosen, choose } = useSchools();
   const rows = match(schools, query);
   if (schools.length === 0) return <p className="py-6 text-mute">Loading schools…</p>;
   return (
-    <>
-      <div className="sheet-head" aria-hidden>
-        <span>School</span>
-        <span>Online</span>
-      </div>
-      <ul className="sheet">
-        {rows.map((s) => (
-          <li key={s.slug}>
-            <VLink to={`/schools/${s.slug}`} onClick={() => choose(s.slug)} className={`school-line line-link ${chosen?.slug === s.slug ? "bg-tint" : ""}`}>
-              <SchoolMark school={s} shared />
-              <span className="name min-w-0">
-                {s.name}
-                <span className="t-small block font-sans font-normal text-mute sm:hidden">{s.area}</span>
-              </span>
-              <span className="hidden text-mute sm:block">{s.area}</span>
-              <span className="num text-right leading-tight">{schoolStatus(s)}{chosen?.slug === s.slug && <span className="t-small block text-mute">Your school</span>}</span>
-            </VLink>
-          </li>
-        ))}
+    <div className={ground === "white" ? "on-white" : undefined}>
+      <ul className="schools">
+        {rows.map((s) => {
+          const mine = chosen?.slug === s.slug;
+          return (
+            <li key={s.slug}>
+              <VLink to={`/schools/${s.slug}`} onClick={() => choose(s.slug)} className="school" data-chosen={mine}>
+                <SchoolMark school={s} shared />
+                <span className="min-w-0"><span className="name">{s.short}</span><span className="t-small num">{mine ? "Your school" : schoolStatus(s)}</span></span>
+              </VLink>
+            </li>
+          );
+        })}
       </ul>
       {rows.length === 0 && <p className="py-4 font-medium">No school matches “{query.trim()}”.</p>}
-      <p className="mt-3 text-mute"><NotListed /></p>
-    </>
+      <p className="mt-4 text-mute"><NotListed /></p>
+    </div>
   );
 }

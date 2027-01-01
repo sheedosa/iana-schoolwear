@@ -12,11 +12,11 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/iana-schoolwear/img/logo/apple-touch-icon.png" />
     <link rel="manifest" href="/iana-schoolwear/site.webmanifest" />
     <script>
-      // Before the first paint: keep room for the "your school" line on phones when a school is remembered on this
-      // device (or the page is a school's own), and hide the Home markup while an unknown path is being re-routed.
+      // Before the first paint: on Home, keep room for the saved school's card when a school is remembered on this
+      // device, and hide the Home markup while an unknown path is being re-routed.
       (function () {
         var d = document.documentElement;
-        try { if (localStorage.getItem("iana-school") || /\/schools\/[^/]+/.test(location.pathname)) d.setAttribute("data-school", "1"); } catch (e) {}
+        try { if (localStorage.getItem("iana-school")) d.setAttribute("data-school", "1"); } catch (e) {}
         if (/[?&]p=/.test(location.search)) d.setAttribute("data-rerouting", "1");
       })();
     </script>

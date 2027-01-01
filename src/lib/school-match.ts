@@ -16,11 +16,13 @@ export function fold(text: string): string {
     .replace(/\bsaint\b/g, "st")
     .trim();
 }
+const FILLER = new Set(["primary", "school", "the", "of", "uniform"]);
 const wordsOf = (text: string) => { const f = fold(text); return f ? f.split(" ") : []; };
 
-/** One wrong, missing or extra letter, for a typed word of five letters or more ("gaton" for "Gatton"). */
+/** One wrong, missing or extra letter, for a typed word of four letters or more ("gaton" for "Gatton", "alen" for
+    "Allen", "anns" for "Annes"). Shorter words get no tolerance: "st" one letter out would match half the list. */
 function near(typed: string, word: string): boolean {
-  if (typed.length < 5) return false;
+  if (typed.length < 4) return false;
   for (const len of [typed.length - 1, typed.length, typed.length + 1]) {
     if (len > word.length || len < 1) continue;
     if (within1(typed, word.slice(0, len))) return true;
@@ -45,13 +47,17 @@ function rank(s: School, typed: string[]): number | null {
   const area = wordsOf(s.area);
   const text = typed.join(" ");
   if (fold(s.name).startsWith(text) || fold(s.short).startsWith(text)) return 0;
-  let worst = 1;
+  let worst = 1, skipped = 0;
   for (const t of typed) {
     if (name.some((w) => w.startsWith(t))) continue;
     if (area.some((w) => w.startsWith(t))) { worst = Math.max(worst, 2); continue; }
     if ([...name, ...area].some((w) => near(t, w))) { worst = 3; continue; }
+    // A true word the data leaves out of a name ("Penwortham primary", "Gatton school") is passed over, so long
+    // as another typed word has found the school.
+    if (FILLER.has(t)) { skipped++; continue; }
     return null;
   }
+  if (skipped === typed.length) return null;
   return worst;
 }
 

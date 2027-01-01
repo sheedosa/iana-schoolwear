@@ -7,15 +7,17 @@ import { useSchools } from "../lib/school";
 import { useSheet, useTrap } from "../lib/sheet";
 import { NotListed, SchoolMark, schoolStatus } from "./SchoolFinder";
 import { SITE } from "../data/site";
+import { Glyph, glyphFor, Icon, type IconName } from "./Glyph";
+import { YourSchool } from "./Kit";
 
 // The menu: product categories are the top level on phone and desktop (Baymard: 33% of sites bury them under one
 // "Shop" item on phones). Each opens the garment types it holds, read from the products, and a type goes to the
 // listing with that filter already applied. Schools comes first: the school is how a parent starts.
 
-export const HELP = [
-  { to: "/size-guide", label: "Size guide" },
-  { to: "/delivery", label: "Delivery and returns" },
-  { to: "/about", label: "About the shop" },
+export const HELP: { to: string; label: string; icon: IconName }[] = [
+  { to: "/size-guide", label: "Size guide", icon: "ruler" },
+  { to: "/delivery", label: "Delivery and returns", icon: "van" },
+  { to: "/about", label: "About the shop", icon: "pin" },
 ];
 
 const Ctx = createContext<{ open: boolean; setOpen: (v: boolean) => void } | null>(null);
@@ -52,23 +54,27 @@ function currentCategory(pathname: string): string | null {
 // after the same pause: Baymard's range is 300 to 500ms, so a pointer crossing the bar on its way down opens nothing.
 const HOVER_MS = 300;
 
-/** The links inside one category, for the desktop panel and the phone sheet alike. */
-function CategoryLinks({ id, products, onGo, replace = false, cols = false }: { id: string; products: Product[]; onGo?: () => void; replace?: boolean; cols?: boolean }) {
-  const { schools } = useSchools();
+/** The entries of one category: its schools with their marks, or its garment types with their glyphs and counts.
+    The way to the whole category comes first and is a link (Baymard: "View all" first; no dead headings). */
+function CategoryLinks({ id, products, onGo, replace = false, sheet = false }: { id: string; products: Product[]; onGo?: () => void; replace?: boolean; sheet?: boolean }) {
+  const { schools, chosen } = useSchools();
+  const grid = sheet ? "stiles" : "ptypes";
+  const cell = sheet ? "stile" : "ptype";
   if (id === "schools") {
     return (
       <>
-        <ul className={`menu-list ${cols ? "menu-cols-schools" : ""}`}>
+        {!sheet && <Link to="/schools" replace={replace} onClick={onGo} className="panel-all">All schools <span className="n num">{schools.length}</span></Link>}
+        <ul className={grid}>
           {schools.map((s) => (
             <li key={s.slug}>
-              <Link to={`/schools/${s.slug}`} replace={replace} onClick={onGo} className="menu-line">
+              <Link to={`/schools/${s.slug}`} replace={replace} onClick={onGo} className={cell} aria-current={chosen?.slug === s.slug ? "page" : undefined}>
                 <SchoolMark school={s} size="mark-sm" />
-                <span className="min-w-0 flex-1 leading-tight"><span className="name block !font-medium">{s.name}</span><span className="t-small block text-mute">{schoolStatus(s)}</span></span>
+                <span className="min-w-0"><span className="block">{s.short}</span><span className="t-small num block font-normal text-mute">{schoolStatus(s)}</span></span>
               </Link>
             </li>
           ))}
         </ul>
-        <p className="mt-2 flex flex-wrap items-center gap-x-6"><Link to="/schools" replace={replace} onClick={onGo} className="link tap">All schools</Link><span className="text-mute"><NotListed /></span></p>
+        {sheet ? <Link to="/schools" replace={replace} onClick={onGo} className="link tap mt-1 font-semibold">All {schools.length} schools</Link> : <p className="mt-3 text-mute"><NotListed /></p>}
       </>
     );
   }
@@ -76,23 +82,22 @@ function CategoryLinks({ id, products, onGo, replace = false, cols = false }: { 
   const { n, types } = subTypes(products, id);
   return (
     <>
-      <ul className={`menu-list ${cols ? "menu-cols" : ""}`}>
+      {!sheet && <Link to={`/collections/${id}`} replace={replace} onClick={onGo} className="panel-all">{cat.all} <span className="n num">{items(n)}</span></Link>}
+      <ul className={grid}>
         {types.map((t) => (
           <li key={t.id}>
-            <Link to={`/collections/${id}?type=${t.id}`} replace={replace} onClick={onGo} className="menu-line justify-between">
-              <span>{t.label}</span><span className="num text-mute">{t.n}</span>
+            <Link to={`/collections/${id}?type=${t.id}`} replace={replace} onClick={onGo} className={cell}>
+              <Glyph name={glyphFor(t.t)} />
+              <span className="min-w-0">{t.label}</span>{" "}
+              {!sheet && <span className="n num">{t.n}<span className="sr-only"> {t.n === 1 ? "item" : "items"}</span></span>}
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-2"><Link to={`/collections/${id}`} replace={replace} onClick={onGo} className="link tap">{cat.all}, {items(n)}</Link></p>
+      {sheet && <Link to={`/collections/${id}`} replace={replace} onClick={onGo} className="link tap mt-1 font-semibold">{cat.all}, {items(n)}</Link>}
     </>
   );
 }
-
-const Chevron = ({ open }: { open: boolean }) => (
-  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}><path d="M2 4.5 6 8.5 10 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" /></svg>
-);
 
 /** Desktop: the categories in the blue bar, each opening its panel under the bar. A mouse opens a panel after a
     short pause (so passing over the bar opens nothing); a click, Enter or Space opens it too; Escape closes it. */
@@ -155,45 +160,43 @@ export function DesktopMenu() {
   const leave = (e: React.PointerEvent) => { if (e.pointerType === "mouse") later(() => setOpen(null), 300); };
 
   return (
-    <nav ref={nav} aria-label="Shop" className="hidden lg:block" onKeyDown={onKeyDown} onPointerLeave={leave} onPointerEnter={() => window.clearTimeout(timer.current)}
+    <nav ref={nav} aria-label="Shop" className="nav" onKeyDown={onKeyDown} onPointerLeave={leave} onPointerEnter={() => window.clearTimeout(timer.current)}
       onBlur={(e) => { if (!nav.current?.contains(e.relatedTarget as Node)) setOpen(null); }}>
-      <div className="wrap flex h-11 items-stretch justify-between gap-6">
-        <ul className="flex items-stretch gap-1">
-          {TOP.map((t) => {
-            const isOpen = open === t.id;
-            return (
-              <li key={t.id} className="flex">
-                <button
-                  id={`menu-btn-${t.id}`}
-                  type="button"
-                  className="menu-btn"
-                  aria-expanded={isOpen}
-                  aria-controls="menu-panel"
-                  aria-current={current === t.id ? "true" : undefined}
-                  onPointerEnter={enter(t.id)}
-                  onClick={() => {
-                    // A panel the mouse has only just opened stays open when the same pointer clicks.
-                    if (isOpen && Date.now() - byHover.current < 600) return;
-                    window.clearTimeout(timer.current);
-                    setOpen(isOpen ? null : t.id);
-                  }}
-                >
-                  <span>{t.label}</span><Chevron open={isOpen} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <ul className="flex items-stretch gap-5">
-          {HELP.slice(0, 2).map((h) => <li key={h.to} className="flex"><NavLink to={h.to} className="menu-help">{h.label}</NavLink></li>)}
-        </ul>
-      </div>
+      <div className="wrap"><ul className="nav-row">
+        {TOP.map((t) => {
+          const isOpen = open === t.id;
+          return (
+            <li key={t.id}>
+              <button
+                id={`menu-btn-${t.id}`}
+                type="button"
+                className="nav-link"
+                aria-expanded={isOpen}
+                aria-controls="menu-panel"
+                aria-current={current === t.id ? "true" : undefined}
+                onPointerEnter={enter(t.id)}
+                onClick={() => {
+                  // A panel the mouse has only just opened stays open when the same pointer clicks.
+                  if (isOpen && Date.now() - byHover.current < 600) return;
+                  window.clearTimeout(timer.current);
+                  setOpen(isOpen ? null : t.id);
+                }}
+              >
+                <span>{t.label}</span><Icon name="down" size={16} />
+              </button>
+            </li>
+          );
+        })}
+        <li className="nav-gap" aria-hidden />
+        {HELP.slice(0, 2).map((h) => <li key={h.to}><NavLink to={h.to} className="nav-link quiet menu-help">{h.label}</NavLink></li>)}
+      </ul></div>
       {open && (
         <>
           <div className="menu-dim sheet-in" aria-hidden />
-          <div id="menu-panel" className="menu-panel panel-in" role="region" aria-label={`${TOP.find((t) => t.id === open)?.label} menu`}>
-            <div className="wrap py-5">
-              <CategoryLinks id={open} products={products} cols onGo={() => setOpen(null)} />
+          <div id="menu-panel" className="menu-panel menu-drop" role="region" aria-label={`${TOP.find((t) => t.id === open)?.label} menu`}>
+            <div className="wrap menu-grid">
+              <div className="min-w-0"><CategoryLinks id={open} products={products} onGo={() => setOpen(null)} /></div>
+              <YourSchool onGo={() => setOpen(null)} />
             </div>
           </div>
         </>
@@ -206,6 +209,7 @@ export function DesktopMenu() {
 export function MenuSheet() {
   const { open, setOpen } = useMenu();
   const products = useProducts();
+  const { schools, chosen } = useSchools();
   const box = useRef<HTMLDivElement>(null);
   const [unfolded, setUnfolded] = useState<string | null>(null);
   const { key, pathname } = useLocation();
@@ -218,31 +222,34 @@ export function MenuSheet() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="menu-h">
-      <button type="button" tabIndex={-1} className="backdrop sheet-in absolute inset-0 bg-ink/50" onClick={close} aria-label="Close menu" />
-      <div ref={box} className="menu-in absolute inset-y-0 left-0 flex w-full max-w-md flex-col bg-white pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]">
-        <div className="flex items-center justify-between border-b-2 border-blue px-5 py-3">
-          <h2 id="menu-h">Menu</h2>
-          <button type="button" onClick={close} className="btn btn-line min-h-11 px-4">Close</button>
+      <button type="button" tabIndex={-1} className="backdrop sheet-in absolute inset-0" onClick={close} aria-label="Close menu" />
+      <div ref={box} className="sheet-up">
+        <div className="sheet-top">
+          <h2 id="menu-h">Shop</h2>
+          <button type="button" onClick={close} className="icon-btn" aria-label="Close menu"><Icon name="close" /></button>
         </div>
-        <div className="sheet-scroll flex-1 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="sheet-scroll flex-1 px-[var(--gutter-l)] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          {chosen
+            ? <Link to={`/schools/${chosen.slug}`} replace className="sheet-school"><SchoolMark school={chosen} /><span className="min-w-0"><span className="t-small block text-mute">Your school</span><span className="name block">{chosen.name}</span></span><Icon name="chev" className="text-blue-deep" /></Link>
+            : <Link to="/schools" replace className="sheet-school"><Glyph name="crest" /><span className="min-w-0"><span className="name block">Choose your school</span><span className="t-small block text-mute">Its list opens with sizes and prices</span></span><Icon name="chev" className="text-blue-deep" /></Link>}
           <ul>
             {TOP.map((t) => {
               const isOpen = unfolded === t.id;
+              const n = t.id === "schools" ? schools.length : subTypes(products, t.id).n;
               return (
-                <li key={t.id} className="border-b border-line">
-                  <button type="button" className="fold fold-top" aria-expanded={isOpen} aria-controls={`menu-sec-${t.id}`} aria-current={current === t.id ? "true" : undefined} onClick={() => setUnfolded(isOpen ? null : t.id)}>
-                    <span className="flex-1 text-left">{t.label}</span><Chevron open={isOpen} />
+                <li key={t.id}>
+                  <button type="button" className={`fold fold-top ${isOpen ? "" : "fold-line"}`} aria-expanded={isOpen} aria-controls={`menu-sec-${t.id}`} aria-current={current === t.id ? "true" : undefined} onClick={() => setUnfolded(isOpen ? null : t.id)}>
+                    <span>{t.label}</span><span className="n num">{n}</span><span className="pm" aria-hidden />
                   </button>
-                  {isOpen && <div id={`menu-sec-${t.id}`} className="panel-in pb-3"><CategoryLinks id={t.id} products={products} replace /></div>}
+                  {isOpen && <div id={`menu-sec-${t.id}`} className="fold-body fold-in"><CategoryLinks id={t.id} products={products} replace sheet /></div>}
                 </li>
               );
             })}
-            <li className="border-b border-line"><Link to="/collections/all" replace className="fold fold-top">All uniform</Link></li>
           </ul>
-          <ul className="mt-5">
-            {HELP.map((h) => <li key={h.to}><Link to={h.to} replace className="link tap">{h.label}</Link></li>)}
-          </ul>
-          <p className="mt-4 text-mute">{SITE.address.street}, {SITE.address.area}. {SITE.hours}. <a href={`tel:${SITE.phoneIntl}`} className="link tap-pad whitespace-nowrap">{SITE.phone}</a></p>
+          <Link to="/collections/all" replace className="sheet-row"><Icon name="shop" /><span>All uniform</span><Icon name="chev" /></Link>
+          {HELP.map((h) => <Link key={h.to} to={h.to} replace className="sheet-row"><Icon name={h.icon} /><span>{h.label}</span><Icon name="chev" /></Link>)}
+          <a href={`tel:${SITE.phoneIntl}`} className="sheet-row"><Icon name="phone" /><span>Call the shop, <span className="num">{SITE.phone}</span></span><span /></a>
+          <p className="pt-4 text-mute">{SITE.address.street}, {SITE.address.area}, {SITE.address.city} {SITE.address.postcode}. {SITE.hours}.</p>
         </div>
       </div>
     </div>

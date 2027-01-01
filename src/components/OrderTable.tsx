@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { useCart } from "../lib/cart";
 import { formatPrice, sortSizes, StorefrontError, type Product } from "../lib/shopify";
 import { SITE } from "../data/site";
+import { pricedBySize, pricedInStore } from "../lib/kit";
+import { useQuietAdd } from "../lib/quiet";
+import { Icon } from "./Glyph";
 
 const ONE = "One size";
 
@@ -13,19 +16,14 @@ export function Stepper({ value, onChange, label, disabled = false, max = 20 }: 
   const atMin = value <= 0, atMax = value >= max;
   return (
     <span className="qty" data-off={disabled} role="group" aria-label={`Quantity, ${label}`}>
-      <button type="button" disabled={disabled} aria-disabled={!disabled && atMin ? true : undefined} onClick={() => { if (!atMin) onChange(value - 1); }} aria-label={`One fewer, ${label}`}>−</button>
+      <button type="button" disabled={disabled} aria-disabled={!disabled && atMin ? true : undefined} onClick={() => { if (!atMin) onChange(value - 1); }} aria-label={`One fewer, ${label}`}><Icon name="minus" size={20} /></button>
       <output aria-live="polite">{value}</output>
-      <button type="button" disabled={disabled} aria-disabled={!disabled && atMax ? true : undefined} onClick={() => { if (!atMax) onChange(value + 1); }} aria-label={`One more, ${label}`}>+</button>
+      <button type="button" disabled={disabled} aria-disabled={!disabled && atMax ? true : undefined} onClick={() => { if (!atMax) onChange(value + 1); }} aria-label={`One more, ${label}`}><Icon name="plus" size={20} /></button>
     </span>
   );
 }
 
-/** Where a price changes with the size the data holds only the lowest and the highest, so any single figure for
-    such an item, or a total with one in it, is a "from" price. */
-export const pricedBySize = (p: Product) => p.priceMax > p.priceMin;
-/** An item the shop prices at the counter (the data carries 0): it cannot be ordered here. */
-export const pricedInStore = (p: Product) => p.priceMin <= 0;
-
+export { pricedBySize, pricedInStore };
 /** In place of the table, for an item that cannot be added: its sizes in one line, why, and the number to call. */
 function AskTheShop({ p }: { p: Product }) {
   const sizes = p.sizes.length ? sortSizes(p.sizes) : [];
@@ -49,8 +47,13 @@ export function SizeGuideLink({ onOpen }: { onOpen?: () => void }) {
 /** The size and quantity table for one product. Set a quantity against each size you need, then one button adds them.
     Each size is sent through the basket's own add, one after the other; a size that fails keeps its quantity in the table
     and the message says which sizes did go in. */
-export function OrderTable({ p, sticky = false, onGuide, idPrefix = "order" }: { p: Product; sticky?: boolean; onGuide?: () => void; idPrefix?: string }) {
-  const { add } = useCart();
+export function OrderTable({ p, sticky = false, onGuide, idPrefix = "order", onAdded }: { p: Product; sticky?: boolean; onGuide?: () => void; idPrefix?: string; onAdded?: (n: number) => void }) {
+  const loud = useCart().add;
+  const soft = useQuietAdd();
+  // In a row of a list (`onAdded`) the add is quiet: the row confirms it and the basket stays shut.
+  const add = onAdded ? soft : loud;
+  const foot = useRef<HTMLDivElement>(null);
+  const [away, setAway] = useState(false); // the table's own button is off the screen
   const sizes = p.sizes.length ? sortSizes(p.sizes) : [ONE];
   const single = sizes.length === 1;
   const [qty, setQty] = useState<Record<string, number>>(() => (single ? { [sizes[0]]: 1 } : {}));
@@ -89,7 +92,28 @@ export function OrderTable({ p, sticky = false, onGuide, idPrefix = "order" }: {
       const why = e instanceof StorefrontError ? e.message : "Couldn't add that to your basket. Please try again.";
       setErr(done.length ? `${done.join(", ")} added. ${why}` : why);
     } finally { setBusy(false); }
+    const added = done.reduce((a, s) => a + (qty[s] ?? 0), 0);
+    if (added) onAdded?.(added);
   };
+
+  // Phones, on the product page: once a quantity is chosen and the table's own button is out of sight, the total
+  // and the button show in a bar above the tab bar. If that bar would lie over the stepper just pressed, the page
+  // moves up by the overlap, so the bar never covers the control in use (WCAG 2.4.11).
+  useEffect(() => {
+    if (!sticky || !foot.current) return;
+    const io = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: "0px 0px -60px 0px" });
+    io.observe(foot.current);
+    return () => io.disconnect();
+  }, [sticky, p.handle]);
+  const bar = sticky && away && n > 0;
+  useEffect(() => {
+    if (!bar) return;
+    const at = document.activeElement as HTMLElement | null;
+    const el = document.querySelector<HTMLElement>(".sticky-total");
+    if (!at || !el || !table.current?.contains(at)) return;
+    const over = at.getBoundingClientRect().bottom + 8 - el.getBoundingClientRect().top;
+    if (over > 0) window.scrollBy({ top: over, behavior: "auto" });
+  }, [bar]);
 
   // Nothing to order here: the price is given in the shop, or the item is out of stock online.
   if (pricedInStore(p) || !p.available) return <AskTheShop p={p} />;
@@ -104,20 +128,26 @@ export function OrderTable({ p, sticky = false, onGuide, idPrefix = "order" }: {
         {sizes.map((s) => (
           <li key={s} className="size-line" data-on={(qty[s] ?? 0) > 0}>
             <span className="min-w-0 leading-tight">
-              <span className="font-medium">{s}</span>
+              <span className="num font-semibold">{s}</span>
               {soldOut(s) && <span className="t-small block text-mute">Out of stock online</span>}
             </span>
             <Stepper value={qty[s] ?? 0} onChange={(v) => set(s, v)} label={s === ONE ? p.title : `size ${s}`} disabled={soldOut(s) || busy} />
           </li>
         ))}
       </ul>
-      <div className="order-foot" data-plain={!sticky}>
-        {nudge && <p role="alert" className="mb-2 font-medium">Choose how many you need next to a size, then add to basket.</p>}
+      <div ref={foot} className="order-foot" data-plain="true">
+        {nudge && <p role="alert" className="msg mb-2">Choose how many you need next to a size, then add to basket.</p>}
         <button type="button" onClick={submit} disabled={busy} className="btn btn-buy w-full">
           {busy ? "Adding…" : n === 0 ? "Add to basket" : `Add ${n} to basket, ${sum}`}
         </button>
-        {err && <p role="alert" className="mt-2 font-medium">{err} {/stock/.test(err) ? <>Call <a href={`tel:${SITE.phoneIntl}`} className="link">{SITE.phone}</a> to check the shelf in Tooting.</> : null}</p>}
+        {err && <p role="alert" className="msg mt-2">{err} {/stock/.test(err) ? <>Call <a href={`tel:${SITE.phoneIntl}`} className="link">{SITE.phone}</a> to check the shelf in Tooting.</> : null}</p>}
       </div>
+      {bar && (
+        <div className="sticky-total lg:hidden">
+          <p><span className="t-small">{n} chosen</span><span className="num">{sum}</span></p>
+          <button type="button" onClick={submit} disabled={busy} className="btn btn-buy">{busy ? "Adding…" : `Add ${n} to basket`}</button>
+        </div>
+      )}
     </div>
   );
 }

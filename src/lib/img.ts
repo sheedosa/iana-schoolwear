@@ -29,5 +29,5 @@ export const smallImg = (src: string, box: number) => ({ src: sized(src, 128), s
     given a square until it loads. */
 export const largeImg = (src: string) => {
   const [w, h] = (shapes as Record<string, number[]>)[src] ?? [1, 1];
-  return { src: sized(src, 640), srcSet: set(src, [320, 640]), sizes: "(max-width: 352px) calc(100vw - 2rem), 320px", width: 320, height: Math.round((320 * h) / w), decoding: "async" as const };
+  return { src: sized(src, 640), srcSet: set(src, [320, 640]), sizes: "(max-width: 352px) calc(100vw - 2rem), (min-width: 1024px) 400px, 320px", width: 320, height: Math.round((320 * h) / w), decoding: "async" as const };
 };

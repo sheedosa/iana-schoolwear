@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { NotFound } from "./pages/NotFound";
 import { ScrollManager } from "./components/ScrollManager";
@@ -20,7 +21,13 @@ import { Delivery } from "./pages/Delivery";
     finished page at the height it had, and its scroll position can be put back at once. */
 function Pages() {
   const { pathname } = useLocation();
+  // The first page of a visit is the prerendered page taken over as it stands: nothing moves. A page reached from
+  // inside the site lets the first rows of its lists step in (`.page-in` in index.css).
+  const [first] = useState(pathname);
+  const [moved, setMoved] = useState(false);
+  useEffect(() => { if (pathname !== first) setMoved(true); }, [pathname, first]);
   return (
+    <div className={moved || pathname !== first ? "page-in" : undefined}>
     <Routes key={pathname}>
       <Route path="/" element={<Home />} />
       <Route path="/schools" element={<Schools />} />
@@ -32,6 +39,7 @@ function Pages() {
       <Route path="/delivery" element={<Delivery />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
+    </div>
   );
 }
 
@@ -41,7 +49,7 @@ export default function App() {
       <CartProvider>
       <SchoolProvider>
       <MenuProvider>
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-ctl focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-ctl focus:bg-sun focus:px-4 focus:py-3 focus:font-semibold focus:text-ink">Skip to content</a>
         <ScrollManager />
         <Header />
         <main id="main">

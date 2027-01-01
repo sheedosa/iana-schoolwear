@@ -5,13 +5,21 @@ import { Stepper, pricedBySize, pricedInStore } from "./OrderTable";
 import { SITE } from "../data/site";
 import { useEffect } from "react";
 import { useSheet } from "../lib/sheet";
+import { Link } from "react-router-dom";
+import { GlyphArt, Icon } from "./Glyph";
+import { quiet } from "../lib/quiet";
+import { useSchools } from "../lib/school";
 
 export function CartDrawer() {
-  const { cart, open, setOpen, update } = useCart();
+  const { cart, open: asked, setOpen, update } = useCart();
+  // A quiet add (from a row of a list) keeps the basket shut: see lib/quiet.ts.
+  const open = asked && quiet.n === 0;
+  const { chosen } = useSchools();
   useSheet(open, () => setOpen(false), "basket"); // the page behind stays still; Back closes the basket
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
+    const path = window.location.pathname;
     const box = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Basket"] aside');
     box()?.querySelector<HTMLElement>("button")?.focus();
     const onKey = (e: KeyboardEvent) => {
@@ -25,7 +33,7 @@ export function CartDrawer() {
       else if (!e.shiftKey && (at === last || !el.contains(at))) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); if (opener?.isConnected) opener.focus(); };
+    return () => { document.removeEventListener("keydown", onKey); if (window.location.pathname === path && opener?.isConnected) opener.focus(); };
   }, [open, setOpen]);
   if (!open) return null;
 
@@ -52,26 +60,31 @@ export function CartDrawer() {
 
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Basket">
-      <button type="button" tabIndex={-1} className="backdrop sheet-in absolute inset-0 bg-ink/50" onClick={() => setOpen(false)} aria-label="Close basket" />
-      <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l-2 border-blue bg-white pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] drawer-in">
-        <div className="flex items-center justify-between border-b-2 border-blue px-5 py-3">
-          <h2>Your basket</h2>
-          <button type="button" onClick={() => setOpen(false)} className="btn btn-line min-h-11 px-4">Close</button>
+      <button type="button" tabIndex={-1} className="backdrop sheet-in absolute inset-0" onClick={() => setOpen(false)} aria-label="Close basket" />
+      <aside className="drawer-in absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-white pr-[env(safe-area-inset-right)] shadow-[var(--lift)]">
+        <div className="sheet-top pt-[max(0.75rem,env(safe-area-inset-top))]">
+          <h2>Your basket{!empty && <span className="count ml-2 align-middle">{cart.lines.reduce((a, l) => a + l.quantity, 0)}</span>}</h2>
+          <button type="button" onClick={() => setOpen(false)} className="icon-btn" aria-label="Close basket"><Icon name="close" /></button>
         </div>
-        <div className="sheet-scroll flex-1 px-5">
+        <div className="sheet-scroll flex-1 px-4">
           {cart.lines.length === 0 ? (
-            <p className="py-4 text-mute">Nothing in the basket yet. Open your school's list and add what you need.</p>
+            <div className="flex flex-col items-center px-2 py-12 text-center">
+              <span className="glyph-box !h-20 !w-20 !bg-tint"><GlyphArt name="basket" size={48} /></span>
+              <p className="h3 mt-5">Nothing in the basket yet</p>
+              <p className="mt-1.5 max-w-[19rem] text-mute">Open your school's list and add what you need.</p>
+              <Link to={chosen ? `/schools/${chosen.slug}` : "/schools"} replace onClick={() => setOpen(false)} className="btn btn-blue mt-5">{chosen ? `Open the ${chosen.short} list` : "Find your school"}</Link>
+            </div>
           ) : (
             <ul>
               {cart.lines.map((l, i) => (
-                <li key={l.id} className="flex gap-3.5 border-b border-line py-3">
+                <li key={l.id} className="flex gap-3 border-b border-line py-4">
                   <Thumb p={l.product} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold leading-tight">{l.product.title}</p>
+                    <p className="font-semibold leading-snug">{l.product.title}</p>
                     <p className="t-small text-mute">{l.size ? `Size ${l.size}` : "One size"}</p>
                     <div className="mt-2 flex items-center gap-2">
                       <Stepper value={l.quantity} onChange={(v) => void change(l.id, i, v)} label={`${l.product.title}${l.size ? `, size ${l.size}` : ""}`} max={99} />
-                      <span className="num ml-auto font-semibold">{lineSum(l)}</span>
+                      <span className="price ml-auto">{lineSum(l)}</span>
                     </div>
                   </div>
                 </li>
@@ -80,8 +93,8 @@ export function CartDrawer() {
           )}
         </div>
         {!empty && (
-          <div className="border-t-2 border-blue px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-            <div className="flex items-baseline justify-between"><span className="font-semibold">Subtotal</span><span className="num text-2xl font-semibold">{anyFrom && storefront.mode === "demo" ? "from " : ""}{formatPrice(cart.subtotal)}</span></div>
+          <div className="on-tint bg-tint px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+            <div className="flex items-baseline justify-between"><span className="font-semibold">Subtotal</span><span className="price text-xl">{anyFrom && storefront.mode === "demo" ? "from " : ""}{formatPrice(cart.subtotal)}</span></div>
             {anyFrom && <p className="mt-1">{storefront.mode === "demo" ? "Prices marked “from” change with the size. The final price for your size is confirmed at checkout." : "A line marked “from” shows the lowest price. The subtotal is for the sizes you chose."}</p>}
             <p className="mt-1 text-mute">{cart.subtotal >= SITE.delivery.freeOver ? "Free delivery on this order." : `Free delivery at £${SITE.delivery.freeOver}. School drop-off £${SITE.delivery.schoolDropOff}, or collect in Tooting.`}</p>
             {storefront.mode === "shopify" && cart.checkoutUrl ? (
@@ -90,7 +103,7 @@ export function CartDrawer() {
                 <p className="t-small mt-3 text-mute">Payment options, including Klarna Pay in 3, are shown at checkout.</p>
               </>
             ) : (
-              <p role="status" className="mt-4 border-t border-line pt-3 font-medium">Online checkout opens when the shop connects its store. To order now, call {call}.</p>
+              <p role="status" className="msg mt-4">Online checkout opens when the shop connects its store. To order now, call {call}.</p>
             )}
           </div>
         )}
